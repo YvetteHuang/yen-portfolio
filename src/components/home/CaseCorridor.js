@@ -20,6 +20,9 @@ const FRAME_W = 1440;
 const FRAME_H = 1024;
 const ROOM_X = -761;
 export const ROOM_STRIDE = 2423;
+// The widest stretch of a room (in frame px, centred on the frame) a wide window may show. The
+// room's right side fades into the corridor's dark by x = 1597, so this stays dark past there.
+const MAX_VIEW_W = 2100;
 const COPY_X = 965;
 const COPY_Y = 436;
 // On phones the crop centres on the product instead of the frame.
@@ -42,8 +45,12 @@ function useStageFit(ref) {
     const update = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
-      const s = Math.max(w / FRAME_W, h / FRAME_H);
       const mobile = w <= MOBILE_MAX_WIDTH;
+      // Fit the room's height, so a wide, short window shows the whole room and more of the
+      // wall to the sides (the artboard is far wider than the frame), rather than zooming in
+      // and cutting off the top and bottom. Only past MAX_VIEW_W of frame width does it start
+      // to fill the width instead. Narrow windows are height-fitted either way.
+      const s = mobile ? Math.max(w / FRAME_W, h / FRAME_H) : Math.max(h / FRAME_H, w / MAX_VIEW_W);
       const ox = mobile
         ? Math.min(0, Math.max(w - FRAME_W * s, w / 2 - MOBILE_FOCUS_X * s))
         : (w - FRAME_W * s) / 2;

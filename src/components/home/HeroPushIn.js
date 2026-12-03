@@ -356,16 +356,16 @@ export default function HeroPushIn({ rooms, moreWork }) {
 
       <div
         ref={copyRef}
-        className="absolute inset-x-6 top-[calc(5.5rem+env(safe-area-inset-top,0px))] z-[4] flex flex-col gap-4 min-[761px]:inset-x-auto min-[761px]:left-[max(24px,6vw)] min-[761px]:top-1/2 min-[761px]:max-w-[min(34rem,42vw)] min-[761px]:-translate-y-1/2"
+        className="absolute inset-x-6 top-[calc(5.5rem+env(safe-area-inset-top,0px))] z-[4] flex flex-col gap-4 min-[761px]:inset-x-auto min-[761px]:left-[max(24px,6vw)] min-[761px]:top-1/2 min-[761px]:max-w-[min(34rem,42vw)] min-[1440px]:max-w-[clamp(34rem,32vw,46rem)] min-[761px]:-translate-y-1/2"
       >
         <h1
-          className={`${dsFonts.display.className} motion-safe:animate-about-rise text-[clamp(2.125rem,10vw,3rem)] font-semibold leading-none tracking-tight text-white min-[720px]:text-[3.75rem] min-[1024px]:text-[4rem] min-[1440px]:text-[4.5rem]`}
+          className={`${dsFonts.display.className} motion-safe:animate-about-rise text-[clamp(2.125rem,10vw,3rem)] font-semibold leading-none tracking-tight text-white min-[720px]:text-[3.75rem] min-[1024px]:text-[4rem] min-[1440px]:text-[clamp(4.5rem,min(5vw,9vh),6rem)]`}
           style={{ animationDelay: "420ms" }}
         >
           Hi, I&apos;m Yen.
         </h1>
         <p
-          className={`${dsFonts.body.className} ${dsType.heroLede} motion-safe:animate-about-rise text-white/80`}
+          className={`${dsFonts.body.className} ${dsType.body} font-light min-[1440px]:text-[clamp(1.125rem,min(1.25vw,2.2vh),1.5rem)] min-[1440px]:leading-[1.55] motion-safe:animate-about-rise text-white/80`}
           style={{ animationDelay: "560ms" }}
         >
           Product Designer who thinks in systems, sweats the details, and never stops asking
