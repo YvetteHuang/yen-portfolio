@@ -4,6 +4,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import DoorwayLight from "@/components/DoorwayLight";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { dsFonts } from "@/lib/designSystem";
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }) {
         <Navbar />
         {children}
         <Footer />
+        <DoorwayLight />
         <Analytics />
         <SpeedInsights />
         <GoogleAnalytics measurementId={gaMeasurementId} />
