@@ -46,14 +46,38 @@ export function nearestFrame(frames, f) {
   return null;
 }
 
-/** Cover-fit the 1920×1366 frame into a w×h viewport, using the design's crop anchors. */
+// At rest the hero fits the frame's height, so a wide window doesn't zoom in on the building.
+// The frame keeps to the right (its left side is empty ink, under the copy), and the window may
+// show up to this much frame width before it starts to crop the height instead.
+const HERO_MAX_VIEW_W = 2560;
+// The push-in frames reach the frame's left edge from about p = 0.4, so by then the camera has
+// eased from the hero fit to covering the screen.
+const COVER_BY = 0.4;
+
+/**
+ * Fit the 1920×1366 frame into a w×h viewport. `s/ox/oy` is the hero at rest (height fit on
+ * desktop); `cover` fills the screen with the design's crop anchors, used as the push goes in.
+ */
 export function fitFrame(w, h, devicePixelRatio = 1) {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const mobile = w <= MOBILE_MAX_WIDTH;
   const ppx = mobile ? 0.8 : 0.5;
   const ppy = mobile ? 0.9 : 0.86;
-  const s = Math.max(w / FRAME_W, h / FRAME_H);
-  return { dpr, s, ox: (w - FRAME_W * s) * ppx, oy: (h - FRAME_H * s) * ppy, w, h, mobile };
+  const cs = Math.max(w / FRAME_W, h / FRAME_H);
+  const cover = { s: cs, ox: (w - FRAME_W * cs) * ppx, oy: (h - FRAME_H * cs) * ppy };
+  if (mobile) return { dpr, ...cover, cover, w, h, mobile };
+  const s = Math.max(h / FRAME_H, w / HERO_MAX_VIEW_W);
+  const dx = w - FRAME_W * s;
+  return {
+    dpr,
+    s,
+    ox: dx > 0 ? dx : dx * ppx,
+    oy: (h - FRAME_H * s) * ppy,
+    cover,
+    w,
+    h,
+    mobile,
+  };
 }
 
 /**
@@ -61,7 +85,11 @@ export function fitFrame(w, h, devicePixelRatio = 1) {
  * imgs: { beam, trees, hero, buildings: Image[], shadows: Image[] }
  */
 export function drawPushIn(ctx, fit, p, imgs) {
-  const { dpr, s, ox, oy, w, h, mobile } = fit;
+  const { dpr, w, h, mobile, cover } = fit;
+  const c = smoothstep(0, COVER_BY, p);
+  const s = fit.s + (cover.s - fit.s) * c;
+  const ox = fit.ox + (cover.ox - fit.ox) * c;
+  const oy = fit.oy + (cover.oy - fit.oy) * c;
   const f = frameIndex(p);
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
