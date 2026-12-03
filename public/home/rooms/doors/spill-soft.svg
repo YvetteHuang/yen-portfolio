@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="434.127" height="203" viewBox="0 0 434.127 203" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="spill soft" filter="url(#filter0_f_0_54)">
+<path d="M151.354 26.5H282.774L407.064 176.5H27.0636L151.354 26.5Z" fill="url(#paint0_linear_0_54)" stroke="black"/>
+</g>
+<defs>
+<filter id="filter0_f_0_54" x="-9.53674e-07" y="0" width="434.127" height="203" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="13" result="effect1_foregroundBlur_0_54"/>
+</filter>
+<linearGradient id="paint0_linear_0_54" x1="217.064" y1="26.5" x2="217.064" y2="176.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FEF7E4" stop-opacity="0.55"/>
+<stop offset="0.45" stop-color="#FEF7E4" stop-opacity="0.18"/>
+<stop offset="1" stop-color="#FEF7E4" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>

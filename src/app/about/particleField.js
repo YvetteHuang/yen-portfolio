@@ -278,7 +278,7 @@ export function createParticleField(
       const dx = reduce ? 0 : Math.sin(t * p.sp + p.ph) * p.am;
       const dy = reduce ? 0 : Math.cos(t * p.sp * 0.83 + p.ph * 1.7) * p.am * 0.8;
       const fade = (1 - m + m * p.ta) * (0.35 + 0.65 * e);
-      ctx.fillStyle = `rgba(190,196,214,${((p.l / 255) * (0.3 + m * 0.2) * fade).toFixed(3)})`;
+      ctx.fillStyle = `rgba(214,192,172,${((p.l / 255) * (0.3 + m * 0.2) * fade).toFixed(3)})`;
       ctx.fillRect(bx + dx, by + dy, 1.1, 1.1);
     }
   }

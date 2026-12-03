@@ -178,14 +178,15 @@ export const dsColors = {
     inkText: "text-[#E8E8EC]",
     dimText: "text-[#71717C]",
     faintText: "text-[#44444D]",
-    lineBorder: "border-[#26262D]",
+    // Lines and accents follow the homepage corridor: wall browns at rest, window light when lit.
+    lineBorder: "border-[#33231C]",
     // Accents use dsColors.brand; Tailwind needs the hex written out.
-    accentText: "text-[#82AAFF]",
-    accentGroupHoverText: "group-hover:text-[#82AAFF]",
+    accentText: "text-[#F0C79A]",
+    accentGroupHoverText: "group-hover:text-[#F0C79A]",
     inkHoverText: "hover:text-[#E8E8EC]",
     accentFocusOutline:
-      "focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#82AAFF]",
-    accentBorder: "border-[#82AAFF]",
+      "focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#F0C79A]",
+    accentBorder: "border-[#F0C79A]",
     // Lit CV org lines and lit publications.
     litText: "text-[#C6C6D0]",
     sheetText: "text-[#D6D6DE]",
@@ -205,14 +206,15 @@ export const dsColors = {
     graph: {
       inkHex: "#E8E8EC",
       dimHex: "#71717C",
-      lineHex: "#26262D",
-      ringHex: "#3A3A44",
+      lineHex: "#3A2419",
+      ringHex: "#57382A",
       coreLabelHex: "#F3F3F7",
       midLabelHex: "#C6C6D0",
-      accentHex: "#82AAFF",
-      // The one node outside the practice (Mushrooms) lights up in pink.
-      accentAltHex: "#FF78CD",
-      litDotHex: "#F5F8FF",
+      accentHex: "#F0C79A",
+      // The one node outside the practice (Mushrooms) lights up in the forest green of the
+      // palette's inspiration (cypress greens against red brick).
+      accentAltHex: "#86B892",
+      litDotHex: "#FFF6E8",
     },
   },
 };

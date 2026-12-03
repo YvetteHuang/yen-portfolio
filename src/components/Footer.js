@@ -26,17 +26,26 @@ const socials = [
 
 // Pages whose content sits on a light background use the light footer.
 const LIGHT_FOOTER_ROUTES = [];
+// Pages that place the footer inside their own layout (the homepage puts it beside the doors).
+const EMBEDDED_FOOTER_ROUTES = ["/"];
 
-export default function Footer({ variant }) {
+/**
+ * @param {object} props
+ * @param {"light"|"dark"} [props.variant]
+ * @param {boolean} [props.embedded] - Rendered inside a page layout: no own background or padding
+ */
+export default function Footer({ variant, embedded = false }) {
   const pathname = usePathname();
   const resolvedVariant =
     variant ?? (LIGHT_FOOTER_ROUTES.includes(pathname) ? "light" : "dark");
   const isLight = resolvedVariant === "light";
 
+  if (!embedded && EMBEDDED_FOOTER_ROUTES.includes(pathname)) return null;
+
   return (
     <footer
-      className={`${dsFonts.body.className} mt-auto flex flex-col items-center justify-center gap-2 px-6 py-16 text-center ${
-        isLight ? "bg-white" : "bg-black"
+      className={`${dsFonts.body.className} flex flex-col items-center justify-center gap-2 text-center ${
+        embedded ? "" : `mt-auto px-6 py-16 ${isLight ? "bg-white" : "bg-black"}`
       }`}
     >
       <Image
