@@ -65,6 +65,8 @@ function useReducedMotion() {
   return useSyncExternalStore(subscribeMotion, () => window.matchMedia(REDUCED_MOTION).matches, () => false);
 }
 
+// `here` is the room in view with its lights on. Only then is the swaying canvas mounted, so no
+// tree animates behind the hero or in a room that has been walked away from.
 function LightPatch({ tree, here }) {
   const reduced = useReducedMotion();
   const [swaying, setSwaying] = useState(false);
@@ -194,12 +196,12 @@ function Foreground({ shift = 0, here = true, shadow, children }) {
 const LIGHT_CLASS = "room-light";
 const PRODUCT_CLASS = "room-product";
 
-function StockNewsArt({ shift, here }) {
+function StockNewsArt({ shift, here, lit = true }) {
   const dir = `${BASE}/stocknews`;
   return (
     <>
       <WallBricks seed={11} />
-      <LightPatch here={here} tree={{ src: `${dir}/tree.svg`, wind: { dir: 1, phase: 0 }, x: 859, y: -124, w: 406, h: 494 }} />
+      <LightPatch here={here && lit} tree={{ src: `${dir}/tree.svg`, wind: { dir: 1, phase: 0 }, x: 859, y: -124, w: 406, h: 494 }} />
       <RoomWall seed={11} />
       <Foreground shift={shift} here={here} shadow={<Svg src={`${dir}/product-shadow.svg`} x={991} y={467.75} w={402} h={244.5} className={LIGHT_CLASS} />}>
         <Box x={1038} y={384} w={665.9} h={437} className={`overflow-clip ${PRODUCT_CLASS}`}>
@@ -219,12 +221,12 @@ function StockNewsArt({ shift, here }) {
 const DS_SHADOW = "rounded-[3px] shadow-[0_2.4px_2.4px_rgba(0,0,0,0.25)]";
 const DS_SHADOW_SMALL = "shadow-[0_1.35px_1.35px_rgba(0,0,0,0.25)]";
 
-function DesignSystemArt({ shift, here }) {
+function DesignSystemArt({ shift, here, lit = true }) {
   const dir = `${BASE}/ds`;
   return (
     <>
       <WallBricks seed={23} />
-      <LightPatch here={here} tree={{ src: `${dir}/tree.svg`, wind: { dir: 1, phase: 2.1 }, x: 761, y: -183, w: 354, h: 494 }} />
+      <LightPatch here={here && lit} tree={{ src: `${dir}/tree.svg`, wind: { dir: 1, phase: 2.1 }, x: 761, y: -183, w: 354, h: 494 }} />
       <RoomWall seed={23} />
       <Foreground shift={shift} here={here} shadow={<Svg src={`${dir}/product-shadow.svg`} x={938} y={437} w={515} h={301} className={LIGHT_CLASS} />}>
         <Box x={997} y={361} w={663} h={408.55} className={`overflow-clip ${PRODUCT_CLASS}`}>
@@ -254,12 +256,12 @@ function DesignSystemArt({ shift, here }) {
   );
 }
 
-function WonderaArt({ shift, here }) {
+function WonderaArt({ shift, here, lit = true }) {
   const dir = `${BASE}/wondera`;
   return (
     <>
       <WallBricks seed={37} />
-      <LightPatch here={here} tree={{ src: `${dir}/tree-mirrored.svg`, wind: { dir: -1, phase: 4.2 }, x: 799, y: -147, w: 484, h: 494 }} />
+      <LightPatch here={here && lit} tree={{ src: `${dir}/tree-mirrored.svg`, wind: { dir: -1, phase: 4.2 }, x: 799, y: -147, w: 484, h: 494 }} />
       <RoomWall seed={37} />
       <Foreground shift={shift} here={here} shadow={<Svg src={`${dir}/product-shadow.svg`} x={960.65} y={489.66} w={347.71} h={263.23} className={LIGHT_CLASS} />}>
         <Box x={942} y={307} w={705.95} h={539} className={`overflow-clip rounded-[23.85px] ${PRODUCT_CLASS}`}>

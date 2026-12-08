@@ -71,18 +71,26 @@ export default function TreeWind({ light, tree, wind = {}, className = "", onRea
     let lightBaked;
     let treeBaked;
 
-    const fit = () => {
+    // Bakes both images at the size the canvas is shown. A resize before the images arrive
+    // does nothing (the load calls this with force), and the scale is only recorded once both
+    // bakes exist, so an early resize can never leave the canvas without them.
+    const fit = (force = false) => {
+      if (!lightImg || !treeImg) return;
       const rect = canvas.getBoundingClientRect();
       const next = Math.min(2.5, (rect.width / light.w) * (window.devicePixelRatio || 1)) || 1;
-      if (Math.abs(next - k) < 0.01) return;
+      if (!force && lightBaked && Math.abs(next - k) < 0.01) return;
+      const l = bake(lightImg, light.w * next, light.h * next);
+      const tr = bake(treeImg, tree.w * next, tree.h * next);
+      canvas.width = Math.round(light.w * next);
+      canvas.height = Math.round(light.h * next);
+      lightBaked = l;
+      treeBaked = tr;
       k = next;
-      canvas.width = Math.round(light.w * k);
-      canvas.height = Math.round(light.h * k);
-      lightBaked = bake(lightImg, light.w * k, light.h * k);
-      treeBaked = bake(treeImg, tree.w * k, tree.h * k);
     };
+    const onResize = () => fit();
 
     const draw = (now) => {
+      if (!lightBaked || !treeBaked) return;
       const t = now / 1000;
       const W = canvas.width;
       const H = canvas.height;
@@ -117,7 +125,8 @@ export default function TreeWind({ light, tree, wind = {}, className = "", onRea
       if (cancelled) return;
       lightImg = l;
       treeImg = tr;
-      fit();
+      fit(true);
+      if (!lightBaked) return;
       raf = requestAnimationFrame((now) => {
         draw(now);
         setReady(true);
@@ -125,11 +134,11 @@ export default function TreeWind({ light, tree, wind = {}, className = "", onRea
       });
     });
 
-    window.addEventListener("resize", fit);
+    window.addEventListener("resize", onResize);
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", fit);
+      window.removeEventListener("resize", onResize);
       onReady?.(false);
     };
     // The boxes are constants per room; re-running on every render would restart the loop.
