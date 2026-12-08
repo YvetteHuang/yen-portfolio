@@ -5,6 +5,7 @@ import { preload } from "react-dom";
 import CaseCorridor from "@/components/home/CaseCorridor";
 import StepButton from "@/components/home/StepButton";
 import { dsFonts, dsType } from "@/lib/designSystem";
+import { queuePushIn, stopPushInQueue, takeQueuedPushIn } from "@/lib/pushInQueue";
 import {
   BACK_DURATION_SCALE,
   BEAM_SRC,
@@ -105,6 +106,9 @@ export default function HeroPushIn({ rooms, moreWork }) {
     let caseOn = false;
     let fit = null;
     let room = 0;
+    // Until the first frame is on screen, "go down" input is only remembered (pushInQueue.js)
+    // and played once the hero is visible.
+    let shown = false;
 
     // Walk sideways to another case room; input waits until the walk is done.
     const walkTo = (i) => {
@@ -198,6 +202,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
     let gestureUsed = false;
 
     const onWheel = (e) => {
+      if (!shown) return;
       const now = performance.now();
       if (now - lastWheel > GESTURE_GAP_MS) {
         gestureFromTop = atPageTop();
@@ -242,6 +247,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
       touchScroller = room === lastRoom ? e.target.closest?.("[data-end-scroll]") ?? null : null;
     };
     const onTouchMove = (e) => {
+      if (!shown) return;
       if (touchY === null || !atPageTop()) return;
       const dy = touchY - e.touches[0].clientY; // > 0: finger moves up, page would scroll down
       const dx = touchX - e.touches[0].clientX;
@@ -265,6 +271,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
     };
 
     const onKeyDown = (e) => {
+      if (!shown) return;
       if (!atPageTop() || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const target = e.target;
       if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable]"))
@@ -282,7 +289,10 @@ export default function HeroPushIn({ rooms, moreWork }) {
       }
     };
 
-    const onEnter = () => forward();
+    const onEnter = () => {
+      if (shown) forward();
+      else queuePushIn(); // "Step inside" before the hero is up
+    };
     root.addEventListener("pushin:enter", onEnter);
     // Skip link: straight to the closing frame.
     const onSkip = () => {
@@ -309,6 +319,9 @@ export default function HeroPushIn({ rooms, moreWork }) {
       imgs.buildings[0] = b0;
       draw();
       setReady(true);
+      shown = true;
+      stopPushInQueue();
+      if (takeQueuedPushIn() && atPageTop()) forward();
 
       // The rest of the frames wait until the page has loaded and gone quiet, so they don't
       // compete with the app's own scripts, then come in coarse to fine: every 8th frame (and
@@ -408,6 +421,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
           why. Currently focused on AI products and complex system.
         </p>
         <StepButton
+          data-step-inside=""
           onClick={stepInside}
           className="motion-safe:animate-about-rise mt-2"
           style={{ animationDelay: "700ms" }}

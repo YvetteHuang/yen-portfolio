@@ -107,6 +107,22 @@ body {
   --room-wall-strength: 1; /* how dark the paint goes */
 }
 
+/* Homepage: a scroll made before the hero is ready waits (pushInQueue.js); the Step inside
+   footprint breathes faintly meanwhile. */
+html[data-pushin-queued] [data-step-inside] svg {
+  animation: pushin-wait 1.1s ease-in-out infinite;
+}
+@keyframes pushin-wait {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-pushin-queued] [data-step-inside] svg {
+    animation: none;
+  }
+}
+
 /* Homepage case rooms: the light and product come up after the room fades in. */
 .case-corridor .room-light {
   opacity: 0;
