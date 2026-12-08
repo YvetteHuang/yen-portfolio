@@ -41,6 +41,35 @@ function loadImage(src) {
 
 const atPageTop = () => window.scrollY <= 1;
 
+/** Frames 1…last in passes of decreasing step (8, 4, 2, 1); frame 0 is loaded up front. */
+function frameLoadOrder() {
+  const seen = new Set([0]);
+  const order = [];
+  const add = (i) => {
+    if (!seen.has(i)) {
+      seen.add(i);
+      order.push(i);
+    }
+  };
+  for (const step of [8, 4, 2, 1]) {
+    for (let i = step; i < FRAME_COUNT; i += step) add(i);
+    if (step === 8) add(FRAME_COUNT - 1);
+  }
+  return order;
+}
+
+/** Resolves once the window has loaded and the browser has an idle moment. */
+function afterPageLoad() {
+  return new Promise((resolve) => {
+    const idle = () =>
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(() => resolve(), { timeout: 1500 })
+        : window.setTimeout(resolve, 200);
+    if (document.readyState === "complete") idle();
+    else window.addEventListener("load", idle, { once: true });
+  });
+}
+
 export default function HeroPushIn({ rooms, moreWork }) {
   preload(HERO_SRC, { as: "image", fetchPriority: "high" });
   preload(buildingSrc(0), { as: "image" });
@@ -281,10 +310,17 @@ export default function HeroPushIn({ rooms, moreWork }) {
       draw();
       setReady(true);
 
-      let next = 1;
+      // The rest of the frames wait until the page has loaded and gone quiet, so they don't
+      // compete with the app's own scripts, then come in coarse to fine: every 8th frame (and
+      // the last), then every 4th, 2nd, and the rest. An early push then plays with gaps
+      // filled by the nearest frame instead of stopping where an in-order load had got to.
+      await afterPageLoad();
+      if (disposed) return;
+      const order = frameLoadOrder();
+      let next = 0;
       const worker = async () => {
-        while (next < FRAME_COUNT && !disposed) {
-          const i = next++;
+        while (next < order.length && !disposed) {
+          const i = order[next++];
           const [b, s] = await Promise.all([loadImage(buildingSrc(i)), loadImage(shadowSrc(i))]);
           imgs.buildings[i] = b;
           imgs.shadows[i] = s;
