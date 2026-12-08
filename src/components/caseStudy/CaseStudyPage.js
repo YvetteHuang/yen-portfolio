@@ -37,6 +37,7 @@ function LockIcon() {
       height={36}
       className="mr-[0.05em] inline-block h-[0.85em] w-[0.85em] align-[-0.08em]"
       aria-hidden
+      loading="lazy"
       decoding="async"
     />
   );
