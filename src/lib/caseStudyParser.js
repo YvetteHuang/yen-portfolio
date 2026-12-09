@@ -1,7 +1,7 @@
 import matter from "gray-matter";
 
-// Parses a case study markdown file (format: content/drafts/case-study-template.md)
-// into frontmatter plus sections. This file only finds the layout structure
+// Parses a case study markdown file (formats: content/drafts/case-study-template.md
+// and content/drafts/design-work-template.md) into frontmatter plus sections. This file only finds the layout structure
 // (sections, rows, media, ::: blocks); body text stays markdown and is
 // rendered by react-markdown.
 
@@ -15,6 +15,14 @@ const MEDIA_ITEM = /!\[([^\]]*)\]\(\s*([^)\s]*)(?:\s+"([^"]*)")?\s*\)/g;
 export function parseCaseStudy(source) {
   const { data, content } = matter(source.replace(/\r\n?/g, "\n"));
   return { frontmatter: data, sections: parseSections(content) };
+}
+
+function parseMediaLine(line) {
+  return [...line.trim().matchAll(MEDIA_ITEM)].map((match) => ({
+    alt: match[1].trim(),
+    src: match[2],
+    options: (match[3] ?? "").split(/\s+/).filter(Boolean),
+  }));
 }
 
 function parseScalar(raw) {
@@ -155,7 +163,7 @@ function tokenize(lines) {
         i += 1;
       }
       i += 1;
-      const directive = parseDirective(header, body.filter(Boolean));
+      const directive = parseDirective(header, body);
       if (directive) tokens.push(directive);
       continue;
     }
@@ -190,12 +198,7 @@ function tokenize(lines) {
     }
 
     if (MEDIA_LINE.test(trimmed)) {
-      const items = [...trimmed.matchAll(MEDIA_ITEM)].map((match) => ({
-        alt: match[1].trim(),
-        src: match[2],
-        options: (match[3] ?? "").split(/\s+/).filter(Boolean),
-      }));
-      tokens.push({ type: "media", items });
+      tokens.push({ type: "media", items: parseMediaLine(trimmed) });
       i += 1;
       continue;
     }
@@ -234,8 +237,10 @@ function parseOutcomes(lines) {
   return outcomes;
 }
 
-function parseDirective(header, lines) {
+// `rawLines` keeps blank lines so a note's text can hold more than one paragraph.
+function parseDirective(header, rawLines) {
   const [name, ...args] = header.split(/\s+/);
+  const lines = rawLines.filter(Boolean);
   const cells = (line) => line.split("|").map((cell) => cell.trim());
 
   if (name === "swatches") {
@@ -262,6 +267,19 @@ function parseDirective(header, lines) {
       }
     }
     return { type: "typeSpecimen", family: args.join(" ") || "Inter", sample, rows };
+  }
+
+  // Each media line is one row of the gallery; `args` is an optional title.
+  if (name === "gallery") {
+    const rows = lines.filter((line) => MEDIA_LINE.test(line)).map(parseMediaLine);
+    return { type: "gallery", title: args.join(" "), rows };
+  }
+
+  // Media plus a short paragraph shown beside it.
+  if (name === "note") {
+    const media = rawLines.filter((line) => MEDIA_LINE.test(line));
+    const text = rawLines.filter((line) => !MEDIA_LINE.test(line));
+    return { type: "note", items: media.flatMap(parseMediaLine), source: text.join("\n").trim() };
   }
 
   return null;

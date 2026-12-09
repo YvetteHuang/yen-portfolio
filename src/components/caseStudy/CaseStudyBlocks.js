@@ -87,7 +87,7 @@ function Prose({ source }) {
   );
 }
 
-function MediaPlaceholder({ item, fullBleed }) {
+function MediaPlaceholder({ item, fullBleed, tone }) {
   const label = item.kind === "video" ? "Video" : "Image";
   if (fullBleed) {
     return (
@@ -105,14 +105,17 @@ function MediaPlaceholder({ item, fullBleed }) {
       </div>
     );
   }
+  const dark = tone === "dark";
   return (
     <div
-      className="flex min-h-[200px] items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-6 py-10"
+      className={`flex items-center justify-center rounded-lg border border-dashed px-6 py-10 ${
+        item.kind === "video" ? "aspect-video" : "min-h-[200px]"
+      } ${dark ? "border-white/20 bg-white/[0.03]" : "border-zinc-300 bg-zinc-50"}`}
       role="img"
       aria-label={item.alt}
     >
-      <p className="text-center text-sm text-zinc-500">
-        <span className="block font-medium text-zinc-700">
+      <p className={`text-center text-sm ${dark ? "text-zinc-400" : "text-zinc-500"}`}>
+        <span className={`block font-medium ${dark ? "text-zinc-200" : "text-zinc-700"}`}>
           {item.alt || label}
         </span>
         <span className="mt-1 block font-mono text-xs">{item.src}</span>
@@ -123,10 +126,10 @@ function MediaPlaceholder({ item, fullBleed }) {
 
 // The markdown caption (`![caption](path)`) shows under the media, styled like
 // the design-system page captions. Before/After pairs use labels instead.
-export function MediaItem({ item, fullBleed = false, showCaption = true, inRow = false }) {
+export function MediaItem({ item, fullBleed = false, showCaption = true, inRow = false, tone = "light" }) {
   return (
     <figure className="min-w-0">
-      <MediaElement item={item} fullBleed={fullBleed} inRow={inRow} />
+      <MediaElement item={item} fullBleed={fullBleed} inRow={inRow} tone={tone} />
       {showCaption && item.alt ? (
         <figcaption
           className={`mt-1 text-center text-xs ${fullBleed ? "px-6 pb-2 text-zinc-500" : "text-zinc-400"}`}
@@ -138,8 +141,8 @@ export function MediaItem({ item, fullBleed = false, showCaption = true, inRow =
   );
 }
 
-function MediaElement({ item, fullBleed, inRow }) {
-  if (!item.exists) return <MediaPlaceholder item={item} fullBleed={fullBleed} />;
+function MediaElement({ item, fullBleed, inRow, tone }) {
+  if (!item.exists) return <MediaPlaceholder item={item} fullBleed={fullBleed} tone={tone} />;
 
   // `"dark"` puts light-on-transparent artwork on a dark panel so it stays legible.
   if (item.background) {
@@ -205,8 +208,8 @@ const gridColumns = {
   4: "min-[720px]:grid-cols-2 min-[1024px]:grid-cols-4",
 };
 
-export function MediaRow({ items, fullBleed = false }) {
-  if (items.length === 1) return <MediaItem item={items[0]} fullBleed={fullBleed} />;
+export function MediaRow({ items, fullBleed = false, tone = "light" }) {
+  if (items.length === 1) return <MediaItem item={items[0]} fullBleed={fullBleed} tone={tone} />;
 
   const isBeforeAfter =
     items.length === 2 &&
@@ -214,16 +217,18 @@ export function MediaRow({ items, fullBleed = false }) {
     items[1].alt.toLowerCase() === "after";
 
   if (isBeforeAfter) {
+    const dark = tone === "dark";
+    const labelColors = dark
+      ? [dsColors.caseStudy.beforeOnDark, dsColors.caseStudy.afterOnDark]
+      : [dsColors.caseStudy.before, dsColors.caseStudy.after];
     return (
       <div className="grid items-start gap-6 min-[720px]:grid-cols-2">
         {items.map((item, index) => (
           <figure key={index} className="min-w-0">
-            <figcaption
-              className={`${captionClass} ${index === 0 ? dsColors.caseStudy.before : dsColors.caseStudy.after}`}
-            >
+            <figcaption className={`${captionClass} ${labelColors[index]}`}>
               {item.alt}
             </figcaption>
-            <MediaItem item={item} showCaption={false} />
+            <MediaItem item={item} showCaption={false} tone={tone} />
           </figure>
         ))}
       </div>
@@ -235,8 +240,46 @@ export function MediaRow({ items, fullBleed = false }) {
       className={`grid grid-cols-1 items-center gap-4 min-[1024px]:gap-[18px] ${gridColumns[items.length] ?? gridColumns[4]}`}
     >
       {items.map((item, index) => (
-        <MediaItem key={index} item={item} fullBleed={fullBleed} inRow />
+        <MediaItem key={index} item={item} fullBleed={fullBleed} inRow tone={tone} />
       ))}
+    </div>
+  );
+}
+
+function Gallery({ title, rows, tone }) {
+  return (
+    <div className="space-y-4">
+      {title ? <p className={dsType.featureTitle}>{title}</p> : null}
+      <div className="space-y-4 min-[1024px]:space-y-[18px]">
+        {rows.map((row, index) => (
+          <MediaRow key={index} items={row} tone={tone} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Media on one side, a short paragraph on the other. `flip` swaps the sides on
+// desktop so a run of notes zigzags.
+function Note({ items, source, flip, tone }) {
+  return (
+    <div className="grid items-center gap-6 min-[1024px]:grid-cols-12 min-[1024px]:gap-10">
+      <div className={`min-w-0 min-[1024px]:col-span-7 ${flip ? "min-[1024px]:order-2" : ""}`}>
+        {items.length === 1 ? (
+          <MediaItem item={items[0]} tone={tone} />
+        ) : (
+          <div className="grid grid-cols-2 items-center gap-4">
+            {items.map((item, index) => (
+              <MediaItem key={index} item={item} inRow tone={tone} />
+            ))}
+          </div>
+        )}
+      </div>
+      {source ? (
+        <div className={`min-w-0 min-[1024px]:col-span-5 ${dsType.body}`}>
+          <Prose source={source} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -303,12 +346,16 @@ function TypeSpecimen({ family, sample, rows }) {
   );
 }
 
-function Block({ block, fullBleed }) {
+function Block({ block, fullBleed, tone, flip }) {
   switch (block.type) {
     case "markdown":
       return <Prose source={block.source} />;
     case "media":
-      return <MediaRow items={block.items} fullBleed={fullBleed} />;
+      return <MediaRow items={block.items} fullBleed={fullBleed} tone={tone} />;
+    case "gallery":
+      return <Gallery title={block.title} rows={block.rows} tone={tone} />;
+    case "note":
+      return <Note items={block.items} source={block.source} flip={flip} tone={tone} />;
     case "swatches":
       return <Swatches colors={block.colors} />;
     case "typeSpecimen":
@@ -318,12 +365,30 @@ function Block({ block, fullBleed }) {
   }
 }
 
-export default function CaseStudyBlocks({ blocks, className = "space-y-7", fullBleed = false }) {
+export default function CaseStudyBlocks({
+  blocks,
+  className = "space-y-7",
+  fullBleed = false,
+  tone = "light",
+}) {
   if (!blocks.length) return null;
+
+  // Position within each run of consecutive notes; every second one flips.
+  const noteRun = [];
+  blocks.forEach((block, index) => {
+    noteRun[index] = block.type === "note" ? (noteRun[index - 1] ?? 0) + 1 : 0;
+  });
+
   return (
     <div className={className}>
       {blocks.map((block, index) => (
-        <Block key={index} block={block} fullBleed={fullBleed} />
+        <Block
+          key={index}
+          block={block}
+          fullBleed={fullBleed}
+          tone={tone}
+          flip={noteRun[index] % 2 === 0}
+        />
       ))}
     </div>
   );

@@ -24,7 +24,8 @@ export function loadCaseStudy(slug) {
     ];
     for (const blocks of blockLists) {
       for (const block of blocks) {
-        if (block.type === "media") block.items = block.items.map(describe);
+        if (block.type === "media" || block.type === "note") block.items = block.items.map(describe);
+        if (block.type === "gallery") block.rows = block.rows.map((row) => row.map(describe));
       }
     }
   }
@@ -49,6 +50,10 @@ function describeMedia(item, darkSurface) {
   const vimeo = src.match(/vimeo\.com\/(\d+)/);
   if (vimeo) {
     return { ...item, kind: "embed", embedSrc: `https://player.vimeo.com/video/${vimeo[1]}`, exists: true };
+  }
+  // A video link still missing its ID (e.g. watch?v=[待補]) shows a video placeholder.
+  if (/youtube\.com|youtu\.be|vimeo\.com/.test(src)) {
+    return { ...item, kind: "video", exists: false };
   }
 
   const kind = VIDEO_FILE.test(src) ? "video" : "image";
