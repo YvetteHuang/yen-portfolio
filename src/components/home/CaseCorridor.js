@@ -190,7 +190,7 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
                     backgroundImage: ROOM_BACKGROUND,
                   }}
                 >
-                  <Art shift={(i - index) * PARALLAX} here={i === index} />
+                  <Art shift={(i - index) * PARALLAX} here={i === index} lit={lit} />
                   {/* The wall's gradient is still brown at the artboard's edges; fade them into the
                       corridor's dark so a walk to the next room or the closing frame has no hard
                       step. Settled, these edges are off screen. */}

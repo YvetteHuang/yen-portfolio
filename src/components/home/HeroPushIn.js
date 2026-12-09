@@ -5,6 +5,7 @@ import { preload } from "react-dom";
 import CaseCorridor from "@/components/home/CaseCorridor";
 import StepButton from "@/components/home/StepButton";
 import { dsFonts, dsType } from "@/lib/designSystem";
+import { queuePushIn, stopPushInQueue, takeQueuedPushIn } from "@/lib/pushInQueue";
 import {
   BACK_DURATION_SCALE,
   BEAM_SRC,
@@ -41,6 +42,35 @@ function loadImage(src) {
 
 const atPageTop = () => window.scrollY <= 1;
 
+/** Frames 1…last in passes of decreasing step (8, 4, 2, 1); frame 0 is loaded up front. */
+function frameLoadOrder() {
+  const seen = new Set([0]);
+  const order = [];
+  const add = (i) => {
+    if (!seen.has(i)) {
+      seen.add(i);
+      order.push(i);
+    }
+  };
+  for (const step of [8, 4, 2, 1]) {
+    for (let i = step; i < FRAME_COUNT; i += step) add(i);
+    if (step === 8) add(FRAME_COUNT - 1);
+  }
+  return order;
+}
+
+/** Resolves once the window has loaded and the browser has an idle moment. */
+function afterPageLoad() {
+  return new Promise((resolve) => {
+    const idle = () =>
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(() => resolve(), { timeout: 1500 })
+        : window.setTimeout(resolve, 200);
+    if (document.readyState === "complete") idle();
+    else window.addEventListener("load", idle, { once: true });
+  });
+}
+
 export default function HeroPushIn({ rooms, moreWork }) {
   preload(HERO_SRC, { as: "image", fetchPriority: "high" });
   preload(buildingSrc(0), { as: "image" });
@@ -76,6 +106,9 @@ export default function HeroPushIn({ rooms, moreWork }) {
     let caseOn = false;
     let fit = null;
     let room = 0;
+    // Until the first frame is on screen, "go down" input is only remembered (pushInQueue.js)
+    // and played once the hero is visible.
+    let shown = false;
 
     // Walk sideways to another case room; input waits until the walk is done.
     const walkTo = (i) => {
@@ -169,6 +202,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
     let gestureUsed = false;
 
     const onWheel = (e) => {
+      if (!shown) return;
       const now = performance.now();
       if (now - lastWheel > GESTURE_GAP_MS) {
         gestureFromTop = atPageTop();
@@ -213,6 +247,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
       touchScroller = room === lastRoom ? e.target.closest?.("[data-end-scroll]") ?? null : null;
     };
     const onTouchMove = (e) => {
+      if (!shown) return;
       if (touchY === null || !atPageTop()) return;
       const dy = touchY - e.touches[0].clientY; // > 0: finger moves up, page would scroll down
       const dx = touchX - e.touches[0].clientX;
@@ -236,6 +271,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
     };
 
     const onKeyDown = (e) => {
+      if (!shown) return;
       if (!atPageTop() || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const target = e.target;
       if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable]"))
@@ -253,7 +289,10 @@ export default function HeroPushIn({ rooms, moreWork }) {
       }
     };
 
-    const onEnter = () => forward();
+    const onEnter = () => {
+      if (shown) forward();
+      else queuePushIn(); // "Step inside" before the hero is up
+    };
     root.addEventListener("pushin:enter", onEnter);
     // Skip link: straight to the closing frame.
     const onSkip = () => {
@@ -280,11 +319,21 @@ export default function HeroPushIn({ rooms, moreWork }) {
       imgs.buildings[0] = b0;
       draw();
       setReady(true);
+      shown = true;
+      stopPushInQueue();
+      if (takeQueuedPushIn() && atPageTop()) forward();
 
-      let next = 1;
+      // The rest of the frames wait until the page has loaded and gone quiet, so they don't
+      // compete with the app's own scripts, then come in coarse to fine: every 8th frame (and
+      // the last), then every 4th, 2nd, and the rest. An early push then plays with gaps
+      // filled by the nearest frame instead of stopping where an in-order load had got to.
+      await afterPageLoad();
+      if (disposed) return;
+      const order = frameLoadOrder();
+      let next = 0;
       const worker = async () => {
-        while (next < FRAME_COUNT && !disposed) {
-          const i = next++;
+        while (next < order.length && !disposed) {
+          const i = order[next++];
           const [b, s] = await Promise.all([loadImage(buildingSrc(i)), loadImage(shadowSrc(i))]);
           imgs.buildings[i] = b;
           imgs.shadows[i] = s;
@@ -372,6 +421,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
           why. Currently focused on AI products and complex system.
         </p>
         <StepButton
+          data-step-inside=""
           onClick={stepInside}
           className="motion-safe:animate-about-rise mt-2"
           style={{ animationDelay: "700ms" }}
