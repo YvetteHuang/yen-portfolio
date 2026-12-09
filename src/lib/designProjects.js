@@ -125,6 +125,7 @@ export const designProjects = [
     imageAlt: "Stylized character sitting among rocks under a night sky",
     featured: false,
     layout: "default",
+    href: "/design/witch-on-the-pie-moon",
   },
   {
     slug: "mourning",
