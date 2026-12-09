@@ -47,6 +47,7 @@ function CaseStudyLockIcon() {
       height={36}
       className="mr-[0.05em] inline-block h-[0.85em] w-[0.85em] align-[-0.08em]"
       aria-hidden
+      loading="lazy"
       decoding="async"
     />
   );
@@ -198,6 +199,7 @@ function BeforeAfterPair({
             width={after.width}
             height={after.height}
             className="h-full w-auto max-w-full object-contain object-bottom"
+            loading="lazy"
             decoding="async"
           />
         </div>
@@ -853,6 +855,7 @@ export default function StockNewsCaseStudy() {
                     width={843}
                     height={622}
                     className="block h-auto w-full"
+                    loading="lazy"
                     decoding="async"
                   />
                   <img
@@ -861,6 +864,7 @@ export default function StockNewsCaseStudy() {
                     width={845}
                     height={624}
                     className="block h-auto w-full"
+                    loading="lazy"
                     decoding="async"
                   />
                 </div>
@@ -901,6 +905,7 @@ export default function StockNewsCaseStudy() {
                   width={1699}
                   height={1193}
                   className="block h-auto w-full"
+                  loading="lazy"
                   decoding="async"
                 />
               </div>

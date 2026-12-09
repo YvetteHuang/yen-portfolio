@@ -4,8 +4,10 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import DoorwayLight from "@/components/DoorwayLight";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { dsFonts } from "@/lib/designSystem";
+import { PUSH_IN_QUEUE_SCRIPT } from "@/lib/pushInQueue";
 
 const clarityId =
   process.env.NODE_ENV === "production"
@@ -43,9 +45,14 @@ export default function RootLayout({ children }) {
         className={`${dsFonts.body.className} min-h-full flex flex-col`}
         suppressHydrationWarning
       >
+        {/* Homepage only: remembers a scroll made before the app's scripts are ready. */}
+        <Script id="pushin-queue" strategy="beforeInteractive">
+          {PUSH_IN_QUEUE_SCRIPT}
+        </Script>
         <Navbar />
         {children}
         <Footer />
+        <DoorwayLight />
         <Analytics />
         <SpeedInsights />
         <GoogleAnalytics measurementId={gaMeasurementId} />

@@ -15,6 +15,7 @@ import { dsFonts } from "@/lib/designSystem";
  * @param {string} [props.imageClassName]
  * @param {string} [props.mediaClassName] - Gradient / fill behind the thumbnail
  * @param {string} [props.href] - If set, entire card is wrapped in a link
+ * @param {string} [props.surfaceClassName] - Card fill
  */
 export default function MoreWorkCard({
   title,
@@ -25,9 +26,12 @@ export default function MoreWorkCard({
   imageClassName = "object-contain",
   mediaClassName = "bg-zinc-800",
   href,
+  surfaceClassName = "bg-white/10",
 }) {
   const card = (
-    <article className="glass-edge flex w-[20.8125rem] shrink-0 flex-col overflow-hidden rounded-[20px] bg-white/10 shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md">
+    <article
+      className={`glass-edge flex w-[20.8125rem] shrink-0 flex-col overflow-hidden rounded-[20px] ${surfaceClassName} shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md`}
+    >
       <div
         className={`relative mx-3.5 mt-[15px] h-[16.8125rem] overflow-hidden rounded-[15px] ${mediaClassName}`}
       >

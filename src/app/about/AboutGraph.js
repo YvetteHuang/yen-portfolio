@@ -26,7 +26,10 @@ const TIER = {
 
 const EDGE_KIND = {
   dashed: { strokeDasharray: "3 6" },
-  faint: { strokeDasharray: "1 7", opacity: 0.5 },
+  // The links out to the one node outside the practice (Mushrooms): dotted, and tinted with
+  // its green even at rest, so they still read against the warm-brown lines.
+  // Dots need a little more weight than a hairline to be seen at all.
+  faint: { strokeDasharray: "2 5", opacity: 0.7, stroke: g.accentAltHex, widthScale: 1.8 },
 };
 
 // Edge width in screen px. The SVG scales with the stage, so the stroke is
@@ -113,7 +116,7 @@ const introClass = "motion-reduce:animate-none";
 function GraphEdge({ edge, litId, width, metalId }) {
   const lit = litId && (edge.from === litId || edge.to === litId);
   const kind = EDGE_KIND[edge.kind] ?? {};
-  let stroke = g.lineHex;
+  let stroke = kind.stroke ?? g.lineHex;
   let opacity = kind.opacity ?? 1;
   if (lit) {
     stroke = edge.kind === "faint" ? g.accentAltHex : `url(#${metalId})`;
@@ -135,7 +138,7 @@ function GraphEdge({ edge, litId, width, metalId }) {
       <path
         d={edge.d}
         fill="none"
-        strokeWidth={width}
+        strokeWidth={width * (kind.widthScale ?? 1)}
         strokeDasharray={kind.strokeDasharray}
         pathLength={solid ? 1 : undefined}
         className={`${edgeFadeClass} ${solid ? `animate-about-draw ${introClass}` : ""}`}
@@ -284,7 +287,7 @@ export default function AboutGraph({
         : { "aria-hidden": true })}
     >
       <defs>
-        {/* Darker, lighter and shadow tints of the brand blue, for a metallic sheen on lit edges. */}
+        {/* Tints of the corridor's window light (amber to cream, with wall-brown shadow), for a sheen on lit edges. */}
         <linearGradient
           id={`${idPrefix}-metal`}
           gradientUnits="userSpaceOnUse"
@@ -293,12 +296,12 @@ export default function AboutGraph({
           x2="980"
           y2="740"
         >
-          <stop offset="0" stopColor="#81A1EE" />
+          <stop offset="0" stopColor="#C48A5E" />
           <stop offset="0.26" stopColor={g.accentHex} />
-          <stop offset="0.40" stopColor="#BFD4FF" />
+          <stop offset="0.40" stopColor="#FEF7E4" />
           <stop offset="0.47" stopColor={g.accentHex} />
-          <stop offset="0.72" stopColor="#5F77B8" />
-          <stop offset="0.80" stopColor="#8CB1FF" />
+          <stop offset="0.72" stopColor="#9A5E3C" />
+          <stop offset="0.80" stopColor="#E6B585" />
           <stop offset="1" stopColor={g.accentHex} />
         </linearGradient>
         <linearGradient
@@ -309,11 +312,11 @@ export default function AboutGraph({
           x2="980"
           y2="740"
         >
-          <stop offset="0" stopColor="#AAC5FF" />
-          <stop offset="0.34" stopColor="#D3E1FF" />
-          <stop offset="0.52" stopColor="#97B8FF" />
-          <stop offset="0.78" stopColor="#CBDBFF" />
-          <stop offset="1" stopColor="#AAC5FF" />
+          <stop offset="0" stopColor="#F3D6B2" />
+          <stop offset="0.34" stopColor="#FEF7E4" />
+          <stop offset="0.52" stopColor="#E7BD8F" />
+          <stop offset="0.78" stopColor="#FBE7CC" />
+          <stop offset="1" stopColor="#F3D6B2" />
         </linearGradient>
       </defs>
 
