@@ -28,7 +28,7 @@ export default function Navbar() {
   return (
     <nav
       aria-label="Main"
-      className={`fixed left-1/2 top-[calc(19px+env(safe-area-inset-top,0px))] z-50 flex h-16 w-[min(553px,calc(100%-32px))] -translate-x-1/2 items-center justify-between rounded-full pl-6 pr-3 text-white shadow-[0_10px_30px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-[4px] backdrop-saturate-150 transition-colors duration-300 min-[480px]:pl-[60px] min-[480px]:pr-6 ${
+      className={`fixed left-1/2 top-[calc(12px+env(safe-area-inset-top,0px))] z-50 flex h-16 w-[min(553px,calc(100%-24px))] -translate-x-1/2 min-[761px]:top-[calc(19px+env(safe-area-inset-top,0px))] min-[761px]:w-[min(553px,calc(100%-32px))] items-center justify-between rounded-full pl-5 pr-2.5 text-white shadow-[0_10px_30px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-[4px] backdrop-saturate-150 transition-colors duration-300 min-[480px]:pl-[60px] min-[480px]:pr-6 ${
         isScrolled ? "bg-[#0B0B0B]/60 backdrop-blur-md" : "bg-[#0B0B0B]/10"
       } before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:p-px before:content-[''] before:[background:linear-gradient(135deg,rgba(255,255,255,0.45),rgba(255,255,255,0.06)_32%,rgba(255,255,255,0.03)_68%,rgba(255,255,255,0.32))] before:[mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]`}
     >
@@ -47,7 +47,7 @@ export default function Navbar() {
         />
       </Link>
 
-      <ul className="flex items-center gap-1 text-[15px] min-[480px]:text-base">
+      <ul className="flex items-center gap-1 text-base">
         {LINKS.map(({ href, label }) => (
           <li key={label}>
             <Link

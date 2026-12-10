@@ -18,6 +18,7 @@ import {
   TREES_SRC,
   buildingSrc,
   drawPushIn,
+  extendBeam,
   easeInOutCubic,
   fitFrame,
   heroCopyOpacity,
@@ -78,6 +79,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
   const copyRef = useRef(null);
+  const scrimRef = useRef(null);
   const [inCase, setInCase] = useState(false);
   const [ready, setReady] = useState(false);
   const [roomIndex, setRoomIndex] = useState(0);
@@ -88,6 +90,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
     const root = rootRef.current;
     const canvas = canvasRef.current;
     const copy = copyRef.current;
+    const scrim = scrimRef.current;
     const ctx = canvas.getContext("2d");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -132,6 +135,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
       copy.style.opacity = String(t);
       copy.style.pointerEvents = t > 0.5 ? "auto" : "none";
       copy.inert = t <= 0.5;
+      scrim.style.opacity = String(t);
       setCase(p > CASE_ON_AT);
     };
 
@@ -201,15 +205,64 @@ export default function HeroPushIn({ rooms, moreWork }) {
     let gestureFromTop = false;
     let gestureUsed = false;
 
+    // Phone layout, closing page, driven by a mouse or trackpad (a narrow window): the wheel
+    // scrolls the page down if it is taller than the screen, then runs the sideways strip, so the
+    // doors at its end can be reached. Back to the last room only from a gesture that began with
+    // both at their start, so momentum from scrolling back can't walk out of the page.
+    let endFromStart = false;
+    const onEndWheel = (e, page, newGesture) => {
+      const strip = page.querySelector("[data-end-scroll]");
+      const unit = e.deltaMode === 1 ? 16 : 1;
+      const dx = e.deltaX * unit;
+      const dy = e.deltaY * unit;
+      const atStart = strip.scrollLeft <= 1 && page.scrollTop <= 1;
+      if (newGesture) endFromStart = atStart;
+      e.preventDefault();
+      if (busy() || gestureUsed) return;
+      const sideways = Math.abs(dx) > Math.abs(dy);
+      const d = sideways ? dx : dy;
+      if (d < 0 && atStart) {
+        if (endFromStart && Math.abs(d) >= 4) {
+          back();
+          gestureUsed = true;
+        }
+        return;
+      }
+      if (!sideways) {
+        const pageLeft = page.scrollHeight - page.clientHeight - page.scrollTop;
+        if (dy > 0 && pageLeft > 1) return void (page.scrollTop += dy);
+        if (dy < 0 && strip.scrollLeft <= 1) return void (page.scrollTop += dy);
+      }
+      strip.scrollLeft += d;
+    };
+
     const onWheel = (e) => {
       if (!shown) return;
       const now = performance.now();
-      if (now - lastWheel > GESTURE_GAP_MS) {
+      const newGesture = now - lastWheel > GESTURE_GAP_MS;
+      if (newGesture) {
         gestureFromTop = atPageTop();
         gestureUsed = false;
       }
       lastWheel = now;
       if (!atPageTop() || e.ctrlKey) return;
+
+      if (fit?.mobile && p >= 1) {
+        const page = room === lastRoom ? e.target.closest?.("[data-end-page]") : null;
+        if (page) {
+          onEndWheel(e, page, newGesture);
+          return;
+        }
+        // In the rooms a sideways trackpad swipe walks too, matching the touch swipes.
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+          e.preventDefault();
+          if (busy() || gestureUsed || Math.abs(e.deltaX) < 4) return;
+          if (e.deltaX > 0) forward();
+          else back();
+          gestureUsed = true;
+          return;
+        }
+      }
 
       const dy = e.deltaY;
       const down = dy > 0;
@@ -240,17 +293,45 @@ export default function HeroPushIn({ rooms, moreWork }) {
     let touchY = null;
     let touchX = 0;
     let touchScroller = null;
+    // Phones, in the corridor: rooms are walked with sideways swipes. Each gesture takes one axis
+    // (from its first few px), and whether the closing strip may hand a swipe back to the last
+    // room is settled when the finger lands, not while it moves.
+    let touchAxis = null;
+    let stripAtStart = false;
+    let touchInEnd = false;
     const onTouchStart = (e) => {
       touchY = atPageTop() ? e.touches[0].clientY : null;
       touchX = e.touches[0].clientX;
+      touchAxis = null;
       // The phone layout of the closing frame scrolls on its own.
       touchScroller = room === lastRoom ? e.target.closest?.("[data-end-scroll]") ?? null : null;
+      stripAtStart = touchScroller !== null && touchScroller.scrollLeft <= 1;
+      // The closing page scrolls up and down when it is taller than the screen.
+      touchInEnd = room === lastRoom && e.target.closest?.("[data-end-page]") != null;
     };
     const onTouchMove = (e) => {
       if (!shown) return;
       if (touchY === null || !atPageTop()) return;
       const dy = touchY - e.touches[0].clientY; // > 0: finger moves up, page would scroll down
-      const dx = touchX - e.touches[0].clientX;
+      const dx = touchX - e.touches[0].clientX; // > 0: finger moves left
+      if (fit?.mobile && p >= 1) {
+        if (touchAxis === null && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+          touchAxis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        }
+        // The strip scrolls natively unless it started at its start and the finger pulls right.
+        if (touchScroller !== null && touchAxis !== "y" && (!stripAtStart || dx > 0)) return;
+        // Up and down on the closing page scroll it natively (until the axis is known, too).
+        if (touchInEnd && touchAxis !== "x") return;
+        // Up and down do nothing in the corridor (and mustn't pull the page to refresh).
+        if (e.cancelable) e.preventDefault();
+        if (touchAxis !== "x" || busy()) return;
+        if (Math.abs(dx) > TOUCH_THRESHOLD_PX) {
+          if (dx > 0) forward();
+          else back();
+          touchY = null;
+        }
+        return;
+      }
       // Sideways swipes belong to card rows; scrolling inside the closing frame is native
       // until it is back at its top and the finger pulls down.
       const nativeScroll =
@@ -314,7 +395,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
         loadImage(buildingSrc(0)),
       ]);
       if (disposed) return;
-      Object.assign(imgs, { beam, trees, hero });
+      Object.assign(imgs, { beam, trees, hero, beamExt: extendBeam(beam) });
       imgs.shadows[0] = s0;
       imgs.buildings[0] = b0;
       draw();
@@ -403,9 +484,17 @@ export default function HeroPushIn({ rooms, moreWork }) {
         }`}
       />
 
+      {/* Short phones: the beam reaches the end of the copy's lines, so it is shaded under them. */}
+      <div
+        ref={scrimRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[3] hidden h-[58%] max-[760px]:[@media(max-height:759px)]:block"
+        style={{ background: `linear-gradient(180deg, ${INK}d9 0%, ${INK}b3 50%, transparent 100%)` }}
+      />
+
       <div
         ref={copyRef}
-        className="absolute inset-x-6 top-[calc(5.5rem+env(safe-area-inset-top,0px))] z-[4] flex flex-col gap-4 min-[761px]:inset-x-auto min-[761px]:left-[max(24px,6vw)] min-[761px]:top-1/2 min-[761px]:max-w-[min(34rem,42vw)] min-[1440px]:max-w-[clamp(34rem,32vw,46rem)] min-[761px]:-translate-y-1/2"
+        className="absolute left-10 right-6 top-[calc(8rem+env(safe-area-inset-top,0px))] z-[4] flex max-w-[17rem] flex-col gap-3 min-[761px]:right-auto min-[761px]:gap-4 min-[761px]:left-[max(24px,6vw)] min-[761px]:top-1/2 min-[761px]:max-w-[min(34rem,42vw)] min-[1440px]:max-w-[clamp(34rem,32vw,46rem)] min-[761px]:-translate-y-1/2"
       >
         <h1
           className={`${dsFonts.display.className} motion-safe:animate-about-rise text-[clamp(2.125rem,10vw,3rem)] font-semibold leading-none tracking-tight text-white min-[720px]:text-[3.75rem] min-[1024px]:text-[4rem] min-[1440px]:text-[clamp(4.5rem,min(5vw,9vh),6rem)]`}
@@ -414,7 +503,7 @@ export default function HeroPushIn({ rooms, moreWork }) {
           Hi, I&apos;m Yen.
         </h1>
         <p
-          className={`${dsFonts.body.className} ${dsType.body} font-light min-[1440px]:text-[clamp(1.125rem,min(1.25vw,2.2vh),1.5rem)] min-[1440px]:leading-[1.55] motion-safe:animate-about-rise text-white/80`}
+          className={`${dsFonts.body.className} ${dsType.body} font-light max-[760px]:text-[0.9375rem] max-[760px]:leading-[1.4] min-[1440px]:text-[clamp(1.125rem,min(1.25vw,2.2vh),1.5rem)] min-[1440px]:leading-[1.55] motion-safe:animate-about-rise text-white/80`}
           style={{ animationDelay: "560ms" }}
         >
           Product Designer who thinks in systems, sweats the details, and never stops asking
