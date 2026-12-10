@@ -16,6 +16,13 @@ import { dsFonts } from "@/lib/designSystem";
  * @param {string} [props.mediaClassName] - Gradient / fill behind the thumbnail
  * @param {string} [props.href] - If set, entire card is wrapped in a link
  * @param {string} [props.surfaceClassName] - Card fill
+ * @param {string} [props.widthClassName] - Card width
+ * @param {string} [props.mediaHeightClassName] - Thumbnail height
+ * @param {string} [props.bodyClassName] - Spacing of the text block
+ * @param {"md"|"sm"} [props.tagSize] - sm keeps the tags small and on one line
+ * @param {string} [props.className] - Extra classes on the card
+ * @param {string} [props.titleClassName] - Title size and leading
+ * @param {string} [props.descriptionClassName] - Description size and leading
  */
 export default function MoreWorkCard({
   title,
@@ -27,13 +34,20 @@ export default function MoreWorkCard({
   mediaClassName = "bg-zinc-800",
   href,
   surfaceClassName = "bg-white/10",
+  widthClassName = "w-[20.8125rem]",
+  mediaHeightClassName = "h-[16.8125rem]",
+  bodyClassName = "gap-4 px-4 py-6",
+  tagSize = "md",
+  className = "",
+  titleClassName = "text-[2.25rem] leading-none",
+  descriptionClassName = "text-sm leading-normal",
 }) {
   const card = (
     <article
-      className={`glass-edge flex w-[20.8125rem] shrink-0 flex-col overflow-hidden rounded-[20px] ${surfaceClassName} shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md`}
+      className={`glass-edge flex ${widthClassName} ${className} shrink-0 flex-col overflow-hidden rounded-[20px] ${surfaceClassName} shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md`}
     >
       <div
-        className={`relative mx-3.5 mt-[15px] h-[16.8125rem] overflow-hidden rounded-[15px] ${mediaClassName}`}
+        className={`relative mx-3.5 mt-[15px] ${mediaHeightClassName} overflow-hidden rounded-[15px] ${mediaClassName}`}
       >
         <Image
           src={imageSrc}
@@ -45,23 +59,25 @@ export default function MoreWorkCard({
         />
       </div>
 
-      <div className="flex flex-col gap-4 px-4 py-6">
+      <div className={`flex flex-col ${bodyClassName}`}>
         <div className="flex flex-col gap-1">
           <h3
-            className={`${dsFonts.display.className} text-[2.25rem] font-bold leading-none text-white`}
+            className={`${dsFonts.display.className} ${titleClassName} font-bold text-white`}
           >
             {title}
           </h3>
           {tags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={`flex items-center ${tagSize === "sm" ? "flex-nowrap gap-1.5" : "flex-wrap gap-2"}`}>
               {tags.map((tag) => (
-                <Tag key={tag}>{tag}</Tag>
+                <Tag key={tag} size={tagSize}>
+                  {tag}
+                </Tag>
               ))}
             </div>
           )}
         </div>
         <p
-          className={`${dsFonts.body.className} text-sm font-normal leading-normal text-white`}
+          className={`${dsFonts.body.className} ${descriptionClassName} font-normal text-white`}
         >
           {description}
         </p>

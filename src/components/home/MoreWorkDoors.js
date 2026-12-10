@@ -121,14 +121,14 @@ function enterDoor(e, href, { delay = 0, onEnter } = {}) {
   walkIntoLight({ href, delay });
 }
 
-function Door({ door, onEnter }) {
+function Door({ door, onEnter, delay = LIGHT_DELAY_MS }) {
   const { opening } = door;
   const height = 340;
   return (
     <Link
       href={door.href}
       aria-label={door.label}
-      onClick={(e) => enterDoor(e, door.href, { delay: LIGHT_DELAY_MS, onEnter })}
+      onClick={(e) => enterDoor(e, door.href, { delay, onEnter })}
       className="absolute rounded-t-full outline-none focus-visible:ring-2 focus-visible:ring-[#FEF7E4]/60 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent"
       // Hit area: the opening and the lit floor in front of it.
       style={{ left: opening.x - 40, top: opening.y, width: opening.w + 80, height }}
@@ -511,44 +511,117 @@ export function MoreWorkDoorsFrame({ projects, active }) {
   );
 }
 
-/** Phones: the same content stacked, since the 1440-wide frame can't be cropped usefully. */
-export function MoreWorkDoorsMobile({ projects, active }) {
+// Phones: the desktop doors themselves (wall, bricks, jambs, floor light, floor names and the
+// footsteps), cut out of the desktop frame and scaled down to end the strip.
+const MOBILE_DOORS_CROP = { x: 740, y: 330, w: 650, h: 520 }; // frame px
+const MOBILE_DOORS_SCALE = 0.56;
+// Every side fades out, so the cut-out has no edge against the dark page.
+const MOBILE_DOORS_MASK = {
+  maskImage:
+    "linear-gradient(90deg, transparent, #000 8%, #000 93%, transparent), linear-gradient(transparent, #000 16%, #000 82%, transparent)",
+  maskComposite: "intersect",
+  WebkitMaskComposite: "source-in",
+};
+// Walking through on a phone: a shorter push inside the cut-out, then the same light.
+const MOBILE_PUSH_MS = 900;
+const MOBILE_PUSH_SCALE = 3.2;
+const MOBILE_LIGHT_DELAY_MS = 650;
+
+function MobileDoors({ active }) {
+  const [entering, setEntering] = useState(null);
+  const target = DOORS.find((d) => d.label === entering);
+  const { x, y, w, h } = MOBILE_DOORS_CROP;
+  const k = MOBILE_DOORS_SCALE;
   return (
+    <div
+      className="relative overflow-hidden"
+      style={{
+        width: w * k,
+        height: h * k,
+        ...MOBILE_DOORS_MASK,
+      }}
+    >
+      <div
+        className="absolute left-0 top-0 origin-top-left"
+        style={{ width: END_FRAME_W, height: END_FRAME_H, transform: `scale(${k}) translate(${-x}px, ${-y}px)` }}
+      >
+        <div
+          className="absolute inset-0 motion-reduce:!transform-none"
+          style={{
+            transformOrigin: target ? `${target.cx}px ${OPENING_AIM_Y}px` : undefined,
+            transform: target ? `scale(${MOBILE_PUSH_SCALE})` : undefined,
+            transition: `transform ${MOBILE_PUSH_MS}ms cubic-bezier(.6,0,.85,.4)`,
+          }}
+        >
+          <Wall active={active} />
+          {DOORS.map((door, i) => (
+            <div key={door.label} className="group/door">
+              <DoorArt door={door} active={active} delay={0.6 + i * 0.25}>
+                <DoorSteps cx={door.cx} />
+              </DoorArt>
+              <Door door={door} delay={MOBILE_LIGHT_DELAY_MS} onEnter={() => setEntering(door.label)} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The closing stop on phones: one sideways strip (the cards, then the two doors at its end) that
+ * scrolls freely, unlike the rooms' one-screen steps, so it reads as a lighter list after the
+ * cases. The footer stays put underneath. Swiping right with the strip at its start walks back
+ * to the last room (see HeroPushIn). `shown` keeps it visible while it slides in with the rooms;
+ * `active` is whether it is the stop in view.
+ */
+export function MoreWorkDoorsMobile({ projects, active, shown = active }) {
+  return (
+    // Fits the screen when it can; on a shorter screen it scrolls up and down instead of cutting
+    // off the footer.
     <section
       aria-label="More work"
       inert={!active}
-      data-end-scroll
-      className={`absolute inset-0 overflow-y-auto overscroll-contain bg-[#030409] pb-10 pt-28 transition-opacity duration-500 ${
-        active ? "opacity-100" : "pointer-events-none opacity-0"
-      }`}
+      data-end-page
+      className={`absolute inset-0 overflow-y-auto overscroll-y-contain bg-[#030409] transition-opacity duration-500 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+        shown ? "opacity-100" : "opacity-0"
+      } ${active ? "" : "pointer-events-none"}`}
     >
-      <h2 className={`${dsFonts.display.className} m-0 px-6 text-3xl font-semibold text-white`}>
+      <div className="flex min-h-full flex-col pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-[calc(6rem+env(safe-area-inset-top,0px))]">
+      {/* Same type scale and left edge as the case rooms before it: the section title matches
+          their titles, the cards sit a step below. */}
+      <h2 className={`${dsFonts.display.className} m-0 px-10 text-[2rem] font-bold leading-[1.15] text-white`}>
         More Work
       </h2>
-      <ul className="m-0 mt-5 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {projects.map((project) => (
-          <li key={project.title} className="snap-start">
-            <MoreWorkCard {...project} surfaceClassName="bg-white/20" />
+      <div className="flex flex-1 items-center">
+        <ul
+          data-end-scroll
+          className="m-0 flex list-none items-stretch gap-4 overflow-x-auto overscroll-x-contain px-10 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {projects.map((project) => (
+            <li key={project.title} className="flex shrink-0">
+              {/* The desktop cards' size (0.84 of the base card), in clear glass: no white fill,
+                  just the lit edge and a faint sheen, so the dark room shows through. */}
+              <MoreWorkCard
+                {...project}
+                widthClassName="w-[17.5rem]"
+                surfaceClassName="bg-[linear-gradient(135deg,rgba(255,255,255,0.09)_0%,rgba(255,255,255,0.02)_38%,rgba(255,255,255,0)_60%,rgba(255,255,255,0.04)_100%)]"
+                mediaHeightClassName="h-[clamp(9rem,24svh,14.125rem)]"
+                bodyClassName="gap-3 px-4 pb-5 pt-4"
+                tagSize="sm"
+                className="h-full"
+                titleClassName="text-2xl leading-[1.15]"
+                descriptionClassName="text-[0.9375rem] leading-[1.4]"
+              />
+            </li>
+          ))}
+          <li className="shrink-0 self-center pl-2">
+            <MobileDoors active={active} />
           </li>
-        ))}
-      </ul>
-
-      <div className="mt-12 flex justify-center gap-10">
-        {DOORS.map((door) => (
-          <Link
-            key={door.label}
-            href={door.href}
-            onClick={(e) => enterDoor(e, door.href)}
-            className="group/door flex flex-col items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-[#FEF7E4]/60"
-          >
-            <span className="block h-36 w-[5.5rem] rounded-t-full bg-[linear-gradient(180deg,#FEF7E4_0%,#F3DDB0_100%)] shadow-[0_0_60px_20px_rgba(254,247,228,0.18)]" />
-            <span className="text-xs uppercase tracking-[0.3em] text-[#EFE8D8]">{door.label}</span>
-          </Link>
-        ))}
+        </ul>
       </div>
 
-      <div className="mt-14">
-        <Footer embedded />
+      <Footer embedded />
       </div>
     </section>
   );

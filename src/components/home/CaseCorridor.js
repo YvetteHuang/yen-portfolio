@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import Tag from "@/components/Tag";
 import StepButton from "@/components/home/StepButton";
 import {
@@ -10,7 +10,14 @@ import {
   MoreWorkDoorsFrame,
   MoreWorkDoorsMobile,
 } from "@/components/home/MoreWorkDoors";
-import { ROOM_ART, ROOM_BACKGROUND, ROOM_H, ROOM_W } from "@/components/home/RoomArt";
+import {
+  FloorLightExtension,
+  ROOM_ART,
+  ROOM_BACKGROUND,
+  ROOM_H,
+  ROOM_W,
+  roomBackground,
+} from "@/components/home/RoomArt";
 import { dsFonts } from "@/lib/designSystem";
 import { CORRIDOR_DURATION_MS, MOBILE_MAX_WIDTH } from "@/lib/pushIn";
 
@@ -25,8 +32,21 @@ export const ROOM_STRIDE = 2423;
 const MAX_VIEW_W = 2100;
 const COPY_X = 965;
 const COPY_Y = 436;
-// On phones the crop centres on the product instead of the frame.
-const MOBILE_FOCUS_X = 607;
+// Phones (Figma "iPhone 17 - 2"): the whole room is drawn small, so the light, its tree and the
+// product keep their desktop relationship, with the copy underneath. The screen spans this many
+// artboard px across, starting at this artboard x, with the artboard's top this far down.
+const MOBILE_VIEW_W = 804;
+const MOBILE_LEFT_X = 878;
+const MOBILE_ROOM_TOP = 0.19;
+// The lowest product edge on any artboard (StockNews), kept above the copy.
+const MOBILE_PRODUCT_BOTTOM = 821;
+// How far the wall gradient carries on above and below the artboard, in artboard px.
+const MOBILE_WALL_EXT = 1400;
+// Phones: the copy's gap above the bottom edge (plus the safe area), and the side margins.
+const MOBILE_COPY_BOTTOM = 48;
+// Same left edge as the hero copy, so the text doesn't jump sideways stepping in.
+const MOBILE_COPY_LEFT = 40;
+const MOBILE_SIDE = 24;
 // Extra sideways travel of each product per room of distance (about 11% of a stride), so the
 // products move a little faster than the walls during a walk and settle in place on arrival.
 const PARALLAX = 260;
@@ -38,10 +58,11 @@ const EDGE_FADE = 260;
 const EASE_IN_OUT = "cubic-bezier(.65,0,.35,1)";
 const EASE_OUT = "cubic-bezier(.2,.7,.2,1)";
 
-function useStageFit(ref) {
+function useStageFit(ref, copyRef) {
   const [fit, setFit] = useState(null);
   useLayoutEffect(() => {
     const el = ref.current;
+    const copyEl = copyRef.current;
     const update = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
@@ -50,24 +71,65 @@ function useStageFit(ref) {
       // wall to the sides (the artboard is far wider than the frame), rather than zooming in
       // and cutting off the top and bottom. Only past MAX_VIEW_W of frame width does it start
       // to fill the width instead. Narrow windows are height-fitted either way.
-      const s = mobile ? Math.max(w / FRAME_W, h / FRAME_H) : Math.max(h / FRAME_H, w / MAX_VIEW_W);
-      const ox = mobile
-        ? Math.min(0, Math.max(w - FRAME_W * s, w / 2 - MOBILE_FOCUS_X * s))
-        : (w - FRAME_W * s) / 2;
-      const oy = (h - FRAME_H * s) / 2;
+      let s, ox, oy;
+      let copyH = 0;
+      if (mobile) {
+        s = w / MOBILE_VIEW_W;
+        ox = -(ROOM_X + MOBILE_LEFT_X) * s;
+        // The room sits MOBILE_ROOM_TOP down, or higher if the copy needs the room's lower part.
+        copyH = copyEl?.offsetHeight ?? 0;
+        const copyTop = h - MOBILE_COPY_BOTTOM - copyH - 20;
+        oy = Math.min(h * MOBILE_ROOM_TOP, copyTop - MOBILE_PRODUCT_BOTTOM * s);
+      } else {
+        s = Math.max(h / FRAME_H, w / MAX_VIEW_W);
+        ox = (w - FRAME_W * s) / 2;
+        oy = (h - FRAME_H * s) / 2;
+      }
       // The closing frame is contained rather than cropped, so its title and footer stay on screen.
       const es = Math.min(w / END_FRAME_W, h / END_FRAME_H);
-      setFit({ s, ox, oy, mobile, w, h, es, eox: (w - END_FRAME_W * es) / 2, eoy: (h - END_FRAME_H * es) / 2 });
+      setFit({ s, ox, oy, mobile, w, h, copyH, es, eox: (w - END_FRAME_W * es) / 2, eoy: (h - END_FRAME_H * es) / 2 });
     };
     const ro = new ResizeObserver(update);
     ro.observe(el);
+    if (copyEl) ro.observe(copyEl);
     update();
     return () => ro.disconnect();
-  }, [ref]);
+  }, [ref, copyRef]);
   return fit;
 }
 
-function RoomCopy({ room, visible, lit, delayIn }) {
+// The wall above and below a room on phones, with the same dark fade into its sides as the room.
+const MOBILE_WALL_BACKGROUND = [
+  `linear-gradient(90deg, ${CORRIDOR_DARK}, transparent ${EDGE_FADE}px, transparent calc(100% - ${EDGE_FADE}px), ${CORRIDOR_DARK})`,
+  roomBackground(MOBILE_WALL_EXT),
+].join(", ");
+
+/**
+ * Phones: where you are among the cases, and that they go on sideways. One dot per case (the
+ * current one drawn long), then a small ring for More Work, kept a step quieter than the cases.
+ * Hidden on the closing page, whose footer takes the bottom of the screen.
+ */
+function ProgressDots({ count, index, visible }) {
+  return (
+    <div
+      role="img"
+      aria-label={index < count ? `Case ${index + 1} of ${count}` : "More work"}
+      className="pointer-events-none absolute inset-x-0 flex items-center justify-center gap-2 transition-opacity duration-500 motion-reduce:duration-200"
+      style={{ bottom: "calc(22px + env(safe-area-inset-bottom, 0px))", opacity: visible ? 1 : 0 }}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          className="block h-1.5 rounded-full bg-white transition-[width,opacity] duration-500 ease-out motion-reduce:transition-none"
+          style={{ width: i === index ? 20 : 6, opacity: i === index ? 0.95 : 0.4 }}
+        />
+      ))}
+      <span className="block size-[5px] rounded-full border border-white/40" />
+    </div>
+  );
+}
+
+function RoomCopy({ room, visible, lit, delayIn, mobile }) {
   const shown = visible && lit;
   return (
     <div
@@ -84,8 +146,16 @@ function RoomCopy({ room, visible, lit, delayIn }) {
         pointerEvents: shown ? "auto" : "none",
       }}
     >
-      <div className={`flex flex-col ${room.titleGap ?? ""}`}>
-        <h2 className={`${dsFonts.display.className} m-0 w-max max-w-[22rem] text-5xl font-bold leading-[1.25]`}>
+      {/* Phones: a little more room under the title, and a two-line title is balanced
+          ("Building / Design System") and kept within the screen. */}
+      <div className={`flex flex-col ${mobile ? "gap-2.5" : (room.titleGap ?? "")}`}>
+        <h2
+          className={`${dsFonts.display.className} m-0 font-bold ${
+            mobile
+              ? "max-w-full text-balance text-[2rem] leading-[1.15]"
+              : "w-max max-w-[22rem] text-5xl leading-[1.25]"
+          }`}
+        >
           <Link
             href={room.href}
             tabIndex={shown ? 0 : -1}
@@ -102,11 +172,20 @@ function RoomCopy({ room, visible, lit, delayIn }) {
           ))}
         </ul>
       </div>
-      <div className={`${dsFonts.body.className} text-sm leading-[normal]`}>
+      {/* Phones: body-size copy with the metric as a bold line of text (Figma "iPhone 17 - 2"). */}
+      <div
+        className={`${dsFonts.body.className} ${mobile ? "flex flex-col gap-2 text-[0.9375rem] leading-[1.4]" : "text-sm leading-[normal]"}`}
+      >
         <p className="m-0">{room.summary}</p>
         {room.metric ? (
           <p className="m-0">
-            <span className={`${dsFonts.display.className} text-4xl font-semibold leading-[normal]`}>
+            <span
+              className={
+                mobile
+                  ? "font-semibold"
+                  : `${dsFonts.display.className} text-4xl font-semibold leading-[normal]`
+              }
+            >
               {room.metric}
             </span>{" "}
             {room.metricLabel}
@@ -129,7 +208,8 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
   const endIndex = rooms.length;
   const atEnd = index === endIndex;
   const rootRef = useRef(null);
-  const fit = useStageFit(rootRef);
+  const copyRef = useRef(null);
+  const fit = useStageFit(rootRef, copyRef);
   const state = lit ? "on" : "off";
 
   // Copy fades in once the lights are up (0.6s) or once the walk has nearly arrived.
@@ -143,7 +223,13 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
   const copyStyle = !fit
     ? { visibility: "hidden" }
     : fit.mobile
-      ? { left: 24, right: 24, bottom: "calc(40px + env(safe-area-inset-bottom, 0px))" }
+      ? {
+          left: MOBILE_COPY_LEFT,
+          right: MOBILE_SIDE,
+          // One column no wider than the box, so no line of copy can push past the screen's edge.
+          gridTemplateColumns: "minmax(0, 1fr)",
+          bottom: `calc(${MOBILE_COPY_BOTTOM}px + env(safe-area-inset-bottom, 0px))`,
+        }
       : {
           left: fit.ox + COPY_X * fit.s,
           top: fit.oy + COPY_Y * fit.s,
@@ -178,19 +264,35 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
           >
             {rooms.map((room, i) => {
               const Art = ROOM_ART[room.id];
+              const left = ROOM_X + i * ROOM_STRIDE + (room.artOffsetX ?? 0);
               return (
+                <Fragment key={room.id}>
+                {fit.mobile ? (
+                  // Phones show space above and below the room: the same wall carries on there.
+                  <div
+                    aria-hidden="true"
+                    className="absolute"
+                    style={{
+                      left,
+                      top: -MOBILE_WALL_EXT,
+                      width: ROOM_W,
+                      height: ROOM_H + 2 * MOBILE_WALL_EXT,
+                      background: MOBILE_WALL_BACKGROUND,
+                      backgroundSize: "100% 100%",
+                    }}
+                  />
+                ) : null}
                 <div
-                  key={room.id}
                   aria-hidden="true"
                   className="absolute top-0 overflow-clip"
                   style={{
-                    left: ROOM_X + i * ROOM_STRIDE + (room.artOffsetX ?? 0),
+                    left,
                     width: ROOM_W,
                     height: ROOM_H,
                     backgroundImage: ROOM_BACKGROUND,
                   }}
                 >
-                  <Art shift={(i - index) * PARALLAX} here={i === index} lit={lit} />
+                  <Art shift={(i - index) * PARALLAX} here={i === index} lit={lit} mobile={fit.mobile} />
                   {/* The wall's gradient is still brown at the artboard's edges; fade them into the
                       corridor's dark so a walk to the next room or the closing frame has no hard
                       step. Settled, these edges are off screen. */}
@@ -199,6 +301,20 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
                     style={{ background: `linear-gradient(90deg, ${CORRIDOR_DARK}, transparent ${EDGE_FADE}px, transparent calc(100% - ${EDGE_FADE}px), ${CORRIDOR_DARK})` }}
                   />
                 </div>
+                {fit.mobile ? (
+                  // The light's floor, carried on a little below the room and faded out (see
+                  // FloorLightExtension). Over the room, so it covers the room's soft bottom edge
+                  // instead of meeting it. Kept to its own room, and darkened at the room's sides
+                  // exactly like the room, so the two match where they overlap mid-walk.
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0 overflow-clip"
+                    style={{ left, width: ROOM_W, height: ROOM_H + MOBILE_WALL_EXT }}
+                  >
+                    <FloorLightExtension sideFade={{ color: CORRIDOR_DARK, width: EDGE_FADE }} />
+                  </div>
+                ) : null}
+                </Fragment>
               );
             })}
           </div>
@@ -224,17 +340,38 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
       ) : null}
 
       {fit?.mobile ? (
-        <MoreWorkDoorsMobile projects={moreWork} active={atEnd && lit} />
+        // Slides in with the rooms, like the desktop closing frame.
+        <div
+          className="absolute inset-0 motion-reduce:!transition-none"
+          style={{
+            transform: `translateX(${(endIndex - index) * ROOM_STRIDE * fit.s}px)`,
+            transition: `transform ${CORRIDOR_DURATION_MS}ms ${EASE_IN_OUT}`,
+          }}
+        >
+          <MoreWorkDoorsMobile projects={moreWork} active={atEnd && lit} shown={lit} />
+        </div>
       ) : null}
 
-      {fit?.mobile && !atEnd ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/85 via-black/50 to-transparent" />
+      {fit?.mobile ? (
+        // The light's floor reaches under the copy: shade it in the wall's own dark brown. It fades
+        // out (rather than going at once) on the way to the closing page, under the leaving copy.
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 transition-opacity duration-700 motion-reduce:duration-200"
+          style={{
+            height: fit.copyH + MOBILE_COPY_BOTTOM + 80,
+            background: "linear-gradient(to top, rgba(20,8,6,.92) 0%, rgba(20,8,6,.75) 55%, transparent 100%)",
+            opacity: atEnd ? 0 : 1,
+            transitionDelay: atEnd ? `${(CORRIDOR_DURATION_MS / 1000) * 0.5}s` : "0s",
+          }}
+        />
       ) : null}
+
+      {fit?.mobile ? <ProgressDots count={rooms.length} index={index} visible={lit && !atEnd} /> : null}
 
       {/* Hidden copy must not block the closing frame underneath; shown copy re-enables itself. */}
-      <div className="pointer-events-none absolute grid" style={copyStyle}>
+      <div ref={copyRef} className="pointer-events-none absolute grid" style={copyStyle}>
         {rooms.map((room, i) => (
-          <RoomCopy key={room.id} room={room} visible={i === index} lit={lit} delayIn={delayIn} />
+          <RoomCopy key={room.id} room={room} visible={i === index} lit={lit} delayIn={delayIn} mobile={!!fit?.mobile} />
         ))}
       </div>
     </div>
