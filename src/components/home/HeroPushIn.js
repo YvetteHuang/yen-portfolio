@@ -43,6 +43,14 @@ function loadImage(src) {
 
 const atPageTop = () => window.scrollY <= 1;
 
+// The room in view is kept in the homepage's own history entry (not the URL), so coming Back from
+// a case opens in that case's room instead of the hero. A fresh visit has no entry: hero.
+const HISTORY_KEY = "homeRoom";
+function savedRoom(lastRoom) {
+  const v = window.history.state?.[HISTORY_KEY];
+  return Number.isInteger(v) && v >= 0 && v <= lastRoom ? v : null;
+}
+
 /** Frames 1…last in passes of decreasing step (8, 4, 2, 1); frame 0 is loaded up front. */
 function frameLoadOrder() {
   const seen = new Set([0]);
@@ -423,8 +431,15 @@ export default function HeroPushIn({ rooms, moreWork }) {
       await Promise.all(Array.from({ length: LOADER_WORKERS }, worker));
     };
 
-    // Came back to a page that is already scrolled: start in the last room.
-    if (!atPageTop()) {
+    // Back from a case (or another page): start in the room that was left, lights on, no push-in.
+    const returnTo = savedRoom(lastRoom);
+    if (returnTo !== null) {
+      p = 1;
+      room = returnTo;
+      // Same render as the lights coming on (resize below draws p = 1), so the corridor jumps.
+      setRoomIndex(returnTo);
+    } else if (!atPageTop()) {
+      // Came back to a page that is already scrolled: start in the last room.
       p = 1;
       room = lastRoom;
       window.requestAnimationFrame(() => setRoomIndex(lastRoom));
@@ -453,6 +468,15 @@ export default function HeroPushIn({ rooms, moreWork }) {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [lastRoom]);
+
+  // Keep the room in view in this page's history entry (see savedRoom); back at the hero, clear it.
+  // Declared after the effect above, which reads it first.
+  useEffect(() => {
+    const state = window.history.state ?? {};
+    const value = inCase ? roomIndex : null;
+    if (state[HISTORY_KEY] === value || (value === null && state[HISTORY_KEY] == null)) return;
+    window.history.replaceState({ ...state, [HISTORY_KEY]: value }, "");
+  }, [roomIndex, inCase]);
 
   const stepInside = () => {
     rootRef.current?.dispatchEvent(new Event("pushin:enter"));

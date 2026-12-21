@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Tag from "@/components/Tag";
+import FootprintIcon from "@/components/home/FootprintIcon";
 import StepButton from "@/components/home/StepButton";
 import {
   END_FRAME_H,
@@ -109,6 +110,57 @@ const MOBILE_WALL_BACKGROUND = [
  * current one drawn long), then a small ring for More Work, kept a step quieter than the cases.
  * Hidden on the closing page, whose footer takes the bottom of the screen.
  */
+/**
+ * On a mouse or trackpad, hovering a room's product (data-case-link, see RoomArt) swaps the
+ * cursor for a "View case study" label that follows the pointer. Moved with transforms only, at
+ * most once a frame. A wheel or key walk hides it until the pointer moves again, since the
+ * product under it changes.
+ */
+function CaseCursor({ rootRef }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    const el = ref.current;
+    if (!root || !el || !window.matchMedia("(pointer: fine)").matches) return;
+    let x = 0;
+    let y = 0;
+    let raf = 0;
+    const show = (on) => {
+      el.dataset.on = on ? "1" : "";
+    };
+    const place = () => {
+      raf = 0;
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    };
+    const onMove = (e) => {
+      x = e.clientX;
+      y = e.clientY;
+      show(e.target instanceof Element && e.target.closest("[data-case-link]") !== null);
+      if (!raf) raf = requestAnimationFrame(place);
+    };
+    const hide = () => show(false);
+    root.addEventListener("pointermove", onMove);
+    root.addEventListener("pointerleave", hide);
+    window.addEventListener("wheel", hide, { passive: true });
+    window.addEventListener("keydown", hide);
+    return () => {
+      cancelAnimationFrame(raf);
+      root.removeEventListener("pointermove", onMove);
+      root.removeEventListener("pointerleave", hide);
+      window.removeEventListener("wheel", hide);
+      window.removeEventListener("keydown", hide);
+    };
+  }, [rootRef]);
+  return (
+    <div ref={ref} aria-hidden="true" data-on="" className="group/cursor pointer-events-none fixed left-0 top-0 z-30">
+      <span className="flex -translate-x-1/2 -translate-y-1/2 scale-90 items-center gap-2.5 whitespace-nowrap rounded-full border border-white/25 bg-[#07080B]/80 px-[18px] py-2.5 text-sm font-medium text-white opacity-0 transition-[opacity,scale] duration-200 ease-out group-data-[on=1]/cursor:scale-100 group-data-[on=1]/cursor:opacity-100 motion-reduce:transition-none">
+        View case study
+        <FootprintIcon />
+      </span>
+    </div>
+  );
+}
+
 function ProgressDots({ count, index, visible }) {
   return (
     <div
@@ -215,10 +267,23 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
   // Copy fades in once the lights are up (0.6s) or once the walk has nearly arrived.
   const [prev, setPrev] = useState({ index, lit });
   const [delayIn, setDelayIn] = useState(0.6);
+  // A room picked while the lights come on (back from a case, or the skip link) is jumped to,
+  // not walked to: nothing was on screen to walk from.
+  const [instant, setInstant] = useState(false);
   if (prev.index !== index || prev.lit !== lit) {
     setDelayIn(prev.index !== index ? (CORRIDOR_DURATION_MS / 1000) * 0.6 : 0.6);
+    setInstant(prev.index !== index && lit && !prev.lit);
     setPrev({ index, lit });
   }
+  useEffect(() => {
+    if (!instant) return;
+    // Back to walking once the jump has been drawn.
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => setInstant(false));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [instant]);
+  const slide = instant ? "none" : `transform ${CORRIDOR_DURATION_MS}ms ${EASE_IN_OUT}`;
 
   const copyStyle = !fit
     ? { visibility: "hidden" }
@@ -259,7 +324,7 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
             className="absolute left-0 top-0 h-full motion-reduce:!transition-none"
             style={{
               transform: `translateX(${-index * ROOM_STRIDE}px)`,
-              transition: `transform ${CORRIDOR_DURATION_MS}ms ${EASE_IN_OUT}`,
+              transition: slide,
             }}
           >
             {rooms.map((room, i) => {
@@ -292,7 +357,7 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
                     backgroundImage: ROOM_BACKGROUND,
                   }}
                 >
-                  <Art shift={(i - index) * PARALLAX} here={i === index} lit={lit} mobile={fit.mobile} />
+                  <Art shift={(i - index) * PARALLAX} here={i === index} lit={lit} mobile={fit.mobile} href={room.href} />
                   {/* The wall's gradient is still brown at the artboard's edges; fade them into the
                       corridor's dark so a walk to the next room or the closing frame has no hard
                       step. Settled, these edges are off screen. */}
@@ -327,7 +392,7 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
           className="absolute inset-0 motion-reduce:!transition-none"
           style={{
             transform: `translateX(${(endIndex - index) * ROOM_STRIDE * fit.s}px)`,
-            transition: `transform ${CORRIDOR_DURATION_MS}ms ${EASE_IN_OUT}`,
+            transition: slide,
           }}
         >
           <div
@@ -345,7 +410,7 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
           className="absolute inset-0 motion-reduce:!transition-none"
           style={{
             transform: `translateX(${(endIndex - index) * ROOM_STRIDE * fit.s}px)`,
-            transition: `transform ${CORRIDOR_DURATION_MS}ms ${EASE_IN_OUT}`,
+            transition: slide,
           }}
         >
           <MoreWorkDoorsMobile projects={moreWork} active={atEnd && lit} shown={lit} />
@@ -367,6 +432,7 @@ export default function CaseCorridor({ rooms, moreWork = [], index, lit }) {
       ) : null}
 
       {fit?.mobile ? <ProgressDots count={rooms.length} index={index} visible={lit && !atEnd} /> : null}
+      {fit && !fit.mobile ? <CaseCursor rootRef={rootRef} /> : null}
 
       {/* Hidden copy must not block the closing frame underneath; shown copy re-enables itself. */}
       <div ref={copyRef} className="pointer-events-none absolute grid" style={copyStyle}>
