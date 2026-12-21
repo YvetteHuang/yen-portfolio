@@ -26,12 +26,18 @@ export function usePaintWalls() {
 }
 
 /**
- * A saved wall image. It loads after the hero's entrance (see idleQueue), as the painting did, so
- * it doesn't compete with the hero for the network.
+ * A saved wall image. On the first load it waits for the hero's entrance (see idleQueue), as the
+ * painting did, so it doesn't compete with the hero for the network. Coming back to the homepage
+ * from another page, the page has long loaded and Back may open straight in a room: load at once.
  */
 export default function WallImage({ name, className = "", style }) {
   const [src, setSrc] = useState(null);
-  useEffect(() => whenIdle(() => setSrc(`/home/${WALLS_DIR}/${name}.webp`)), [name]);
+  useEffect(() => {
+    const load = () => setSrc(`/home/${WALLS_DIR}/${name}.webp`);
+    if (document.readyState !== "complete") return whenIdle(load);
+    const raf = requestAnimationFrame(load);
+    return () => cancelAnimationFrame(raf);
+  }, [name]);
   if (!src) return null;
   return (
     // A fixed-size layer under masks and blend modes; next/image's wrapper and sizing would only get in the way.

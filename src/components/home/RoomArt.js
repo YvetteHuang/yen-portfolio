@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import { useId, useState, useSyncExternalStore } from "react";
 import PaintedWall from "@/components/home/PaintedWall";
@@ -185,7 +186,7 @@ function RoomWall({ seed, mobile }) {
  * it from the room's distance to the camera, so during a walk the product travels a little
  * further than the wall behind it and reads as standing in front of it.
  */
-function Foreground({ shift = 0, here = true, shadow, children }) {
+function Foreground({ shift = 0, here = true, shadow, href, children }) {
   // Sunlight is always on, so arrival is about focus instead: away from the camera the product
   // is slightly soft and lifted; as the walk lands it sharpens and settles onto its shadow.
   const walk = CORRIDOR_DURATION_MS / 1000;
@@ -207,7 +208,23 @@ function Foreground({ shift = 0, here = true, shadow, children }) {
         className="absolute inset-0 motion-reduce:!translate-none motion-reduce:![filter:none] motion-reduce:!transition-none"
         style={settle}
       >
-        {children}
+        {href ? (
+          // The product opens its case too. Only the room in view's, and only the product's own
+          // boxes: the anchor adds no box of its own. Keyboard and screen readers use the copy's
+          // link instead. On a mouse or trackpad the cursor becomes CaseCursor's label.
+          <Link
+            href={href}
+            tabIndex={-1}
+            data-case-link=""
+            draggable={false}
+            className="contents cursor-pointer pointer-fine:cursor-none"
+            style={{ pointerEvents: here ? undefined : "none" }}
+          >
+            {children}
+          </Link>
+        ) : (
+          children
+        )}
       </div>
     </div>
   );
@@ -217,14 +234,14 @@ function Foreground({ shift = 0, here = true, shadow, children }) {
 const LIGHT_CLASS = "room-light";
 const PRODUCT_CLASS = "room-product";
 
-function StockNewsArt({ shift, here, lit = true, mobile = false }) {
+function StockNewsArt({ shift, here, lit = true, mobile = false, href }) {
   const dir = `${BASE}/stocknews`;
   return (
     <>
       <WallBricks seed={11} mobile={mobile} />
       <LightPatch here={here && lit} tree={{ src: `${dir}/tree.svg`, wind: { dir: 1, phase: 0 }, x: 859, y: -124, w: 406, h: 494 }} />
       <RoomWall seed={11} mobile={mobile} />
-      <Foreground shift={shift} here={here} shadow={<Svg src={`${dir}/product-shadow.svg`} x={991} y={467.75} w={402} h={244.5} className={LIGHT_CLASS} />}>
+      <Foreground shift={shift} here={here} href={href} shadow={<Svg src={`${dir}/product-shadow.svg`} x={991} y={467.75} w={402} h={244.5} className={LIGHT_CLASS} />}>
         <Box x={1038} y={384} w={665.9} h={437} className={`overflow-clip ${PRODUCT_CLASS}`}>
           <Raster src={`${dir}/laptop.png`} x={38} y={34} w={534} h={325.61} sizes="1068px" />
           {/* Figma mirrors the phone horizontally and crops a wider render. */}
@@ -242,14 +259,14 @@ function StockNewsArt({ shift, here, lit = true, mobile = false }) {
 const DS_SHADOW = "rounded-[3px] shadow-[0_2.4px_2.4px_rgba(0,0,0,0.25)]";
 const DS_SHADOW_SMALL = "shadow-[0_1.35px_1.35px_rgba(0,0,0,0.25)]";
 
-function DesignSystemArt({ shift, here, lit = true, mobile = false }) {
+function DesignSystemArt({ shift, here, lit = true, mobile = false, href }) {
   const dir = `${BASE}/ds`;
   return (
     <>
       <WallBricks seed={23} mobile={mobile} />
       <LightPatch here={here && lit} tree={{ src: `${dir}/tree.svg`, wind: { dir: 1, phase: 2.1 }, x: 761, y: -183, w: 354, h: 494 }} />
       <RoomWall seed={23} mobile={mobile} />
-      <Foreground shift={shift} here={here} shadow={<Svg src={`${dir}/product-shadow.svg`} x={938} y={437} w={515} h={301} className={LIGHT_CLASS} />}>
+      <Foreground shift={shift} here={here} href={href} shadow={<Svg src={`${dir}/product-shadow.svg`} x={938} y={437} w={515} h={301} className={LIGHT_CLASS} />}>
         <Box x={997} y={361} w={663} h={408.55} className={`overflow-clip ${PRODUCT_CLASS}`}>
           <Raster src={`${dir}/screen-1.png`} x={17.38} y={21.92} w={388.59} h={205.54} className={DS_SHADOW} imgClassName="object-cover rounded-[3px]" sizes="780px" />
           <Raster src={`${dir}/screen-2.png`} x={157.06} y={73.48} w={287.6} h={205.71} className={DS_SHADOW} imgClassName="object-cover rounded-[3px]" sizes="580px" />
@@ -277,14 +294,14 @@ function DesignSystemArt({ shift, here, lit = true, mobile = false }) {
   );
 }
 
-function WonderaArt({ shift, here, lit = true, mobile = false }) {
+function WonderaArt({ shift, here, lit = true, mobile = false, href }) {
   const dir = `${BASE}/wondera`;
   return (
     <>
       <WallBricks seed={37} mobile={mobile} />
       <LightPatch here={here && lit} tree={{ src: `${dir}/tree-mirrored.svg`, wind: { dir: -1, phase: 4.2 }, x: 799, y: -147, w: 484, h: 494 }} />
       <RoomWall seed={37} mobile={mobile} />
-      <Foreground shift={shift} here={here} shadow={<Svg src={`${dir}/product-shadow.svg`} x={960.65} y={489.66} w={347.71} h={263.23} className={LIGHT_CLASS} />}>
+      <Foreground shift={shift} here={here} href={href} shadow={<Svg src={`${dir}/product-shadow.svg`} x={960.65} y={489.66} w={347.71} h={263.23} className={LIGHT_CLASS} />}>
         <Box x={942} y={307} w={705.95} h={539} className={`overflow-clip rounded-[23.85px] ${PRODUCT_CLASS}`}>
           <Box x={98.98} y={177.68} w={365.33} h={270.69}>
             <Raster src={`${dir}/phone1-shadow.png`} x={0} y={0} w={365.33} h={270.69} className="opacity-70" sizes="730px" />
