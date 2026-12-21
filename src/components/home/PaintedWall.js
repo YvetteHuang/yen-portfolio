@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { blurLayer } from "@/lib/blurLayer";
 import { whenIdle } from "@/lib/idleQueue";
+import WallImage, { usePaintWalls } from "@/components/home/WallImage";
 
 // The room's wall, painted rather than built: one flat layer of soft watercolour patches, a few
 // bricks picked out with a brush, broken hairline joints and a faint paper grain. It is multiplied
@@ -312,8 +313,23 @@ function paint(canvas, { width, height, seed, resolution }) {
 /**
  * `variant` "paint" (default): the painted layer, multiplied over the wall and the light.
  * "bricks": the plain brick wall on the same grid, for the dark wall around the light.
+ * Shown as a saved image (see WallImage); painted on a canvas only with ?paintwalls.
  */
-export default function PaintedWall({ x = 0, y = 0, width, height, seed = 1, resolution = 0.75, variant = "paint", soften, className = "", style }) {
+export default function PaintedWall(props) {
+  const { x = 0, y = 0, width, height, seed = 1, variant = "paint", className = "", style } = props;
+  const paintNow = usePaintWalls();
+  const name = `${variant === "bricks" ? "bricks" : "paint"}-${seed}`;
+  if (paintNow) return <PaintedWallCanvas {...props} name={name} />;
+  return (
+    <WallImage
+      name={name}
+      className={className}
+      style={{ left: x, top: y, width, height, mixBlendMode: variant === "paint" ? "multiply" : undefined, ...style }}
+    />
+  );
+}
+
+function PaintedWallCanvas({ x = 0, y = 0, width, height, seed = 1, resolution = 0.75, variant = "paint", soften, name, className = "", style }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -347,6 +363,7 @@ export default function PaintedWall({ x = 0, y = 0, width, height, seed = 1, res
     <canvas
       ref={ref}
       aria-hidden="true"
+      data-wall={name}
       className={`pointer-events-none absolute ${className}`}
       style={{ left: x, top: y, width, height, mixBlendMode: variant === "paint" ? "multiply" : undefined, ...style }}
     />
