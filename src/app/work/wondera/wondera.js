@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import LoopVideo from "@/components/LoopVideo";
 import {
   dsColors,
   dsFonts,
@@ -505,13 +506,14 @@ export default function WonderaCaseStudy() {
                       </p>
                     </div>
                     <div className="mx-auto w-full max-w-[280px] min-[720px]:max-w-[300px] min-[1024px]:max-w-[320px]">
-                      <Image
-                        src="/wondera_leveldisplay.gif"
+                      <LoopVideo
+                        mp4="/wondera_leveldisplay.mp4"
+                        webm="/wondera_leveldisplay.webm"
+                        poster="/wondera_leveldisplay_poster.jpg"
+                        width={624}
+                        height={1246}
                         alt="Linear progression map layout level display demo"
-                        width={262}
-                        height={566}
                         className="h-auto w-full"
-                        unoptimized
                       />
                     </div>
                   </div>
@@ -525,13 +527,14 @@ export default function WonderaCaseStudy() {
                       </p>
                     </div>
                     <div className="mx-auto w-full max-w-[280px] min-[720px]:max-w-[300px] min-[1024px]:max-w-[320px]">
-                      <Image
-                        src="/wondera_expandable_display.gif"
+                      <LoopVideo
+                        mp4="/wondera_expandable_display.mp4"
+                        webm="/wondera_expandable_display.webm"
+                        poster="/wondera_expandable_display_poster.jpg"
+                        width={624}
+                        height={1246}
                         alt="Expandable level details display demo"
-                        width={262}
-                        height={566}
                         className="h-auto w-full"
-                        unoptimized
                       />
                     </div>
                   </div>
@@ -600,11 +603,12 @@ export default function WonderaCaseStudy() {
                 <div className="grid grid-cols-1 gap-8 min-[720px]:grid-cols-2 min-[1024px]:gap-10">
                   <div className="flex h-full flex-col justify-between gap-4">
                     <Image
-                      src="/wondera_iteration_before.svg"
+                      src="/wondera_iteration_before.webp"
                       alt="Before redesign showing top to bottom level progression"
-                      width={300}
-                      height={648}
+                      width={1566}
+                      height={1722}
                       className="mx-auto h-auto w-full max-w-[450px]"
+                      unoptimized
                     />
                     <CaseStudyCaption variant="before">
                       Before - Top to bottom
@@ -612,11 +616,12 @@ export default function WonderaCaseStudy() {
                   </div>
                   <div className="flex h-full flex-col justify-between gap-4">
                     <Image
-                      src="/wondera_iteration_after.svg"
+                      src="/wondera_iteration_after.webp"
                       alt="After redesign showing bottom to top level progression"
-                      width={300}
-                      height={648}
+                      width={1536}
+                      height={1722}
                       className="mx-auto h-auto w-full max-w-[450px]"
+                      unoptimized
                     />
                     <CaseStudyCaption variant="after">
                       After - Bottom to top
@@ -679,13 +684,14 @@ export default function WonderaCaseStudy() {
                       </p>
                     </div>
                     <div className="mx-auto w-full max-w-[280px] min-[720px]:max-w-[300px] min-[1024px]:max-w-[320px]">
-                      <Image
-                        src="/wondera_moredetails.gif"
+                      <LoopVideo
+                        mp4="/wondera_moredetails.mp4"
+                        webm="/wondera_moredetails.webm"
+                        poster="/wondera_moredetails_poster.jpg"
+                        width={624}
+                        height={1246}
                         alt="Detailed information display for collected voice training materials"
-                        width={262}
-                        height={566}
                         className="h-auto w-full"
-                        unoptimized
                       />
                     </div>
                   </div>
@@ -706,21 +712,23 @@ export default function WonderaCaseStudy() {
                     <div className="grid grid-cols-1 gap-8 min-[720px]:grid-cols-2 min-[1024px]:gap-10">
                       <div className="flex h-full flex-col justify-between gap-4">
                         <Image
-                          src="/wondera_enhance_display_before.svg"
+                          src="/wondera_enhance_display_before.webp"
                           alt="Before enhanced display with fragmented material overview"
-                          width={300}
-                          height={648}
+                          width={1449}
+                      height={1596}
                           className="mx-auto h-auto w-full max-w-[450px]"
+                      unoptimized
                         />
                         <CaseStudyCaption variant="before">Before</CaseStudyCaption>
                       </div>
                       <div className="flex h-full flex-col justify-between gap-4">
                         <Image
-                          src="/wondera_enhance_display_after.svg"
+                          src="/wondera_enhance_display_after.webp"
                           alt="After enhanced display with clearer level and song details"
-                          width={300}
-                          height={648}
+                          width={1434}
+                      height={1596}
                           className="mx-auto h-auto w-full max-w-[450px]"
+                      unoptimized
                         />
                         <CaseStudyCaption variant="after">After</CaseStudyCaption>
                       </div>
@@ -759,13 +767,14 @@ export default function WonderaCaseStudy() {
             </div>
           </div>
           <div className="mx-auto w-full max-w-[320px] min-[720px]:max-w-[360px] min-[1024px]:max-w-[420px]">
-            <Image
-              src="/wondera_layout.gif"
+            <LoopVideo
+              mp4="/wondera_layout.mp4"
+              webm="/wondera_layout.webm"
+              poster="/wondera_layout_poster.jpg"
+              width={624}
+              height={1246}
               alt="Final product showcase of Wondera training layout"
-              width={430}
-              height={932}
               className="h-auto w-full"
-              unoptimized
             />
           </div>
         </section>
