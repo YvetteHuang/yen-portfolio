@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { blurLayer } from "@/lib/blurLayer";
 import { whenIdle } from "@/lib/idleQueue";
 
 // A wall of big bricks in running bond, like the hero building (about 3.5 : 1 at the usual sizes,
@@ -65,7 +66,8 @@ export default function BrickWall({
     // noticeably lighter, and some sit so close to the mortar that the joints all but vanish.
     // Edges are softened a touch, like a weathered, slightly powdery face. Rows may differ in
     // height (courseVariance), some tall, some low.
-    ctx.filter = "blur(0.5px)";
+    // Sharp on a layer, then softened in one blur (see blurLayer: a blur per brick froze Chrome).
+    const bricks = blurLayer(ctx);
     for (let row = 0, y = 0, rowH = course; y < height; row += 1, y += rowH) {
       // Only draws on the random source when asked, so walls with even rows keep their layout.
       rowH = courseVariance ? course * (1 + (rand() * 2 - 1) * courseVariance) : course;
@@ -76,12 +78,12 @@ export default function BrickWall({
         const len = brick * (r < 0.18 ? 0.35 + rand() * 0.25 : r < 0.4 ? 0.65 + rand() * 0.2 : 0.9 + rand() * 0.35);
         const lit = rand();
         const dl = lit < 0.12 ? 6 + rand() * 6 : lit < 0.3 ? -1 - rand() * 3 : (rand() - 0.5) * 2 * spread.light * 0.6;
-        ctx.fillStyle = `hsl(${hue + (rand() - 0.5) * 2 * spread.hue} ${sat + (rand() - 0.5) * 2 * spread.sat}% ${light + dl}%)`;
-        ctx.fillRect(x + mortar / 2, y + mortar / 2, len - mortar, h);
+        bricks.ctx.fillStyle = `hsl(${hue + (rand() - 0.5) * 2 * spread.hue} ${sat + (rand() - 0.5) * 2 * spread.sat}% ${light + dl}%)`;
+        bricks.ctx.fillRect(x + mortar / 2, y + mortar / 2, len - mortar, h);
         x += len;
       }
     }
-    ctx.filter = "none";
+    bricks.flush(0.5);
 
     // Powdery, uneven faces, like the hero model's: broad mottled patches, lighter and darker,
     // drifting across several bricks and their joints at once, stretched along the courses; then

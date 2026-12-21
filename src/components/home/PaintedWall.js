@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { blurLayer } from "@/lib/blurLayer";
 import { whenIdle } from "@/lib/idleQueue";
 
 // The room's wall, painted rather than built: one flat layer of soft watercolour patches, a few
@@ -54,21 +55,22 @@ const JOINT = [236, 222, 208]; // about 10% under the light at full strength
 
 const rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${a})`;
 
-/** A closed blob with a wandering edge, for watercolour patches. */
-function blobPath(ctx, rand, cx, cy, rx, ry) {
+/** A closed blob with a wandering edge, for watercolour patches (filled and outlined). */
+function blobPath(rand, cx, cy, rx, ry) {
   const n = 14;
   const phase = rand() * Math.PI * 2;
   const wob = [rand(), rand(), rand()];
-  ctx.beginPath();
+  const path = new Path2D();
   for (let i = 0; i <= n; i += 1) {
     const t = (i / n) * Math.PI * 2;
     const k = 1 + 0.18 * Math.sin(2 * t + phase + wob[0] * 6) + 0.1 * Math.sin(3 * t + wob[1] * 6) + 0.06 * Math.sin(5 * t + wob[2] * 6);
     const x = cx + Math.cos(t) * rx * k;
     const y = cy + Math.sin(t) * ry * k;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+    if (i === 0) path.moveTo(x, y);
+    else path.lineTo(x, y);
   }
-  ctx.closePath();
+  path.closePath();
+  return path;
 }
 
 /** A brick as if brushed in: the outline shivers a little and the ends aren't square. */
@@ -169,16 +171,17 @@ function paintBricks(canvas, { width, height, seed, resolution, soften }) {
 
   ctx.fillStyle = "hsl(16 42% 23%)"; // joints, close to the bricks so they read softly
   ctx.fillRect(0, 0, width, height);
-  ctx.filter = "blur(0.5px)";
+  // Sharp on a layer, then softened in one blur (see blurLayer: a blur per brick froze Chrome).
+  const bricks = blurLayer(ctx);
   for (const row of rows) {
     for (let x = -row.offset; x < width; x += v.length) {
       const lit = rand();
       const dl = lit < 0.12 ? 6 + rand() * 6 : lit < 0.3 ? -1 - rand() * 3 : (rand() - 0.5) * 10;
-      ctx.fillStyle = `hsl(${16 + (rand() - 0.5) * 10} ${48 + (rand() - 0.5) * 16}% ${30 + dl}%)`;
-      ctx.fillRect(x + 1, row.y + 1, v.length - 2, row.h - 2);
+      bricks.ctx.fillStyle = `hsl(${16 + (rand() - 0.5) * 10} ${48 + (rand() - 0.5) * 16}% ${30 + dl}%)`;
+      bricks.ctx.fillRect(x + 1, row.y + 1, v.length - 2, row.h - 2);
     }
   }
-  ctx.filter = "none";
+  bricks.flush(0.5);
 
   // Powdery faces: broad lighter and darker patches across several bricks and joints at once.
   const count = (width * height) / (v.length * v.length * 6);
@@ -215,6 +218,10 @@ function paint(canvas, { width, height, seed, resolution }) {
     { count: (width * height) / 25000, size: 2.6, alpha: 0.025, blur: 10 },
     { count: (width * height) / 9000, size: 1.2, alpha: 0.02, blur: 5 },
   ];
+  // Each wash's patches and rims are laid sharp on two layers, then each layer is blurred once
+  // (see blurLayer). The patches are faint, so stacking them before the blur looks the same.
+  const fills = blurLayer(ctx);
+  const rims = blurLayer(ctx);
   for (const wash of washes) {
     for (let i = 0; i < wash.count; i += 1) {
       const cx = rand() * width;
@@ -222,63 +229,67 @@ function paint(canvas, { width, height, seed, resolution }) {
       const rx = v.length * wash.size * (0.6 + rand() * 0.8);
       const ry = rx * (0.35 + rand() * 0.35); // patches lie along the courses
       const a = wash.alpha * (0.5 + rand()) * s;
-      ctx.filter = `blur(${wash.blur}px)`;
-      blobPath(ctx, rand, cx, cy, rx, ry);
-      ctx.fillStyle = rgba(PATCH, a);
-      ctx.fill();
-      ctx.filter = `blur(${wash.blur * 0.25}px)`;
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = rgba(PATCH, a * 0.6);
-      ctx.stroke();
+      const patch = blobPath(rand, cx, cy, rx, ry);
+      fills.ctx.fillStyle = rgba(PATCH, a);
+      fills.ctx.fill(patch);
+      rims.ctx.lineWidth = 2;
+      rims.ctx.strokeStyle = rgba(PATCH, a * 0.6);
+      rims.ctx.stroke(patch);
     }
+    fills.flush(wash.blur);
+    rims.flush(wash.blur * 0.25);
   }
-  ctx.filter = "none";
 
   const rows = courses(v, height, seed);
 
   // 2. A few bricks picked out (about one in ten), a touch lighter or darker than the wall,
   // brushed in with a soft, shivering edge. The lighter ones are laid thinner and softer still:
   // lifted out of the wash rather than painted on.
+  const lightBricks = blurLayer(ctx);
+  const darkBricks = blurLayer(ctx);
   for (const row of rows) {
     for (let x = -row.offset; x < width; x += v.length) {
       if (rand() > 0.1) continue;
       const light = rand() < 0.4;
-      ctx.filter = light ? "blur(1.6px)" : "blur(0.6px)";
-      brickPath(ctx, rand, x + 1, row.y + 1, v.length - 2, row.h - 2);
-      ctx.fillStyle = light ? rgba(BRICK_LIGHT, 0.45) : rgba(BRICK_DARK, Math.min(1, (0.55 + rand() * 0.35) * s));
-      ctx.fill();
+      const layer = (light ? lightBricks : darkBricks).ctx;
+      brickPath(layer, rand, x + 1, row.y + 1, v.length - 2, row.h - 2);
+      layer.fillStyle = light ? rgba(BRICK_LIGHT, 0.45) : rgba(BRICK_DARK, Math.min(1, (0.55 + rand() * 0.35) * s));
+      layer.fill();
     }
   }
+  darkBricks.flush(0.6);
+  lightBricks.flush(1.6);
 
   // 3. Joints, only in places: short broken runs of hairline along the courses and the odd head
   // joint, never a full grid.
-  ctx.filter = "blur(0.3px)";
-  ctx.lineCap = "round";
+  const joints = blurLayer(ctx);
+  const j = joints.ctx;
+  j.lineCap = "round";
   for (const row of rows) {
     let x = rand() * v.length;
     while (x < width) {
       const run = v.length * (0.3 + rand() * 1.4);
       if (rand() < 0.45) {
-        ctx.beginPath();
-        ctx.moveTo(x, row.y + (rand() - 0.5) * 0.8);
-        ctx.lineTo(x + run, row.y + (rand() - 0.5) * 0.8);
-        ctx.lineWidth = 0.8 + rand() * 0.6;
-        ctx.strokeStyle = rgba(JOINT, Math.min(1, (0.75 + rand() * 0.25) * s));
-        ctx.stroke();
+        j.beginPath();
+        j.moveTo(x, row.y + (rand() - 0.5) * 0.8);
+        j.lineTo(x + run, row.y + (rand() - 0.5) * 0.8);
+        j.lineWidth = 0.8 + rand() * 0.6;
+        j.strokeStyle = rgba(JOINT, Math.min(1, (0.75 + rand() * 0.25) * s));
+        j.stroke();
       }
       x += run + v.length * (0.2 + rand() * 0.8);
     }
     for (let hx = -row.offset; hx < width; hx += v.length) {
       if (rand() > 0.22) continue;
-      ctx.beginPath();
-      ctx.moveTo(hx, row.y + row.h * rand() * 0.3);
-      ctx.lineTo(hx + (rand() - 0.5), row.y + row.h * (0.6 + rand() * 0.4));
-      ctx.lineWidth = 0.8 + rand() * 0.4;
-      ctx.strokeStyle = rgba(JOINT, Math.min(1, (0.4 + rand() * 0.5) * s));
-      ctx.stroke();
+      j.beginPath();
+      j.moveTo(hx, row.y + row.h * rand() * 0.3);
+      j.lineTo(hx + (rand() - 0.5), row.y + row.h * (0.6 + rand() * 0.4));
+      j.lineWidth = 0.8 + rand() * 0.4;
+      j.strokeStyle = rgba(JOINT, Math.min(1, (0.4 + rand() * 0.5) * s));
+      j.stroke();
     }
   }
-  ctx.filter = "none";
+  joints.flush(0.3);
 
   // 4. Paper grain: a small noise tile, repeated.
   const tile = document.createElement("canvas");
