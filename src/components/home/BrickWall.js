@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { blurLayer } from "@/lib/blurLayer";
 import { whenIdle } from "@/lib/idleQueue";
+import WallImage, { usePaintWalls } from "@/components/home/WallImage";
 
 // A wall of big bricks in running bond, like the hero building (about 3.5 : 1 at the usual sizes,
 // with shorter ones mixed in), each brick a slightly different warm tone and the faces mottled.
@@ -24,7 +25,16 @@ function random(seed) {
   };
 }
 
-export default function BrickWall({
+/** Shown as a saved image (see WallImage); painted on a canvas only with ?paintwalls. */
+export default function BrickWall(props) {
+  const { seed = 1, width, height, className = "", style } = props;
+  const paintNow = usePaintWalls();
+  const name = `door-bricks-${seed}`;
+  if (paintNow) return <BrickWallCanvas {...props} name={name} />;
+  return <WallImage name={name} className={className} style={{ width, height, ...style }} />;
+}
+
+function BrickWallCanvas({
   width,
   height,
   seed = 1,
@@ -42,6 +52,7 @@ export default function BrickWall({
   mortarLight, // mortar lightness; by default a little darker than the bricks
   mottleStrength = 1, // how strongly the faces are mottled
   resolution = 1.25, // canvas px per px (times the screen's pixel ratio); a little extra for scaled frames
+  name,
   className = "",
   style,
 }) {
@@ -123,6 +134,7 @@ export default function BrickWall({
     <canvas
       ref={ref}
       aria-hidden="true"
+      data-wall={name}
       className={`pointer-events-none absolute ${className}`}
       style={{ width, height, ...style }}
     />
