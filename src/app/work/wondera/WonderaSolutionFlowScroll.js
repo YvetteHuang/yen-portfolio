@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Anton } from "next/font/google";
+import localFont from "next/font/local";
 import { dsColors, dsFonts, dsType } from "@/lib/designSystem";
 
 const cs = dsType;
 
 // Condensed display face so the rotated "GAP" can fill the gap's width.
-const gapFont = Anton({ subsets: ["latin"], weight: "400" });
+const gapFont = localFont({ src: "../../../fonts/anton-latin.woff2", weight: "400", style: "normal" });
 
 /**
  * Before → After flow figure (Figma "Scrolling-01…04").
